@@ -5,8 +5,11 @@ layout(location = 3) in vec4 C;
 layout(location = 4) in vec2 D;
 uniform mat4 M, Mm;
 uniform float ship, car;    // car: 1 body, 2 track unit of the vehicle that drives and doors, 3 a person
-uniform vec4 bone[45];     // three rows for each of 15 limbs
-uniform vec3 tintA, tintB;  // suit; helmet and pack
+uniform vec4 bone[54];     // three rows for each of 18 limbs
+uniform vec3 tintA, tintB, tintC;  // suit; helmet, plates and pack; marks
+vec3 limb(int b, vec4 p) {
+  return vec3(dot(bone[b * 3 - 3], p), dot(bone[b * 3 - 2], p), dot(bone[b * 3 - 1], p));
+}
 uniform vec4 belt[36];     // places of the shoes: height, along, direction there
 uniform vec3 wheel[10];    // height, along, radius
 uniform vec3 roll;         // belt moved on by so many places, metres rolled, number of shoes
@@ -31,13 +34,33 @@ void main() {
     Y = vec3(0, 1, 0);
     Z = vec3(0, 0, 1);
     if (car > 2.5) {
-      int tag = int(B.y - 1999.5), b = ((tag & 31) - 1) * 3;
-      ex.y = P.y;
-      if ((tag & 32) > 0) vc.rgb *= tintA;
-      if ((tag & 64) > 0) vc.rgb *= tintB;
-      vec4 p = vec4(P, 1);
-      P = vec3(dot(bone[b], p), dot(bone[b + 1], p), dot(bone[b + 2], p));
-      Nn = normalize(vec3(dot(bone[b].xyz, Nn), dot(bone[b + 1].xyz, Nn), dot(bone[b + 2].xyz, Nn)));
+      int tag = int(B.y - 1999.5), b = tag & 31, f = tag >> 5, a = b, c = b;
+      // cloth bends: near a joint it follows both limbs, by the height in the upright figure
+      float k = 0., j = 0., y = P.y;
+      if (f == 1) {
+        vc.rgb *= tintA;
+        if (b == 2) {
+          a = 1;
+          k = 1. - smoothstep(.97, 1.17, y);
+        } else if (b == 4 || b == 6) {
+          a = 2;
+          k = (1. - smoothstep(.135, .225, abs(P.x))) * smoothstep(1.34, 1.42, y);
+          c = b + 1;
+          j = smoothstep(1.235, 1.105, y);
+        } else {
+          a = 1;
+          k = smoothstep(.845, .965, y);
+          c = b + 1;
+          j = smoothstep(.575, .435, y);
+        }
+      } else if (f > 1)
+        vc.rgb *= f == 2 ? tintB : tintC;
+      ex.y = float(tag);
+      Lp = P;
+      Ln = Nn;
+      vec4 p = vec4(P, 1), n4 = vec4(Nn, 0);
+      P = mix(mix(limb(b, p), limb(a, p), k), limb(c, p), j);
+      Nn = normalize(mix(mix(limb(b, n4), limb(a, n4), k), limb(c, n4), j));
     } else if (car > .5) {
       float tag = B.y - 2000.;
       if (v.w > 12.5) {

@@ -53,6 +53,7 @@ vec3 beam(vec3 P, vec3 n) {
 uniform vec4 tPos[4];
 uniform vec3 tDir[4];
 uniform highp int torches;
+uniform vec4 weldAt;  // the welding arc: place, strength
 vec3 torchLight(vec3 P, vec3 n) {
   float s = 0.;
   for (int i = 0; i < torches; i++) {
@@ -62,7 +63,13 @@ vec3 torchLight(vec3 P, vec3 n) {
     float l = sqrt(q2), c = dot(-q, tDir[i]) / l;
     s += tPos[i].w * (smoothstep(.90, .985, c) + .10 * smoothstep(.55, .95, c)) / (q2 + 6.) * max(0., dot(n, q) / l * .8 + .2);
   }
-  return vec3(1, .93, .80) * s;
+  vec3 w = vec3(0);
+  if (weldAt.w > 0.) {
+    vec3 q = weldAt.xyz - P;
+    float q2 = dot(q, q);
+    if (q2 < 3600.) w = vec3(.62, .80, 1.) * weldAt.w / (q2 + .25) * max(0., dot(n, q) / sqrt(q2) * .85 + .15) * smoothstep(3600., 900., q2);
+  }
+  return vec3(1, .93, .80) * s + w;
 }
 // people as upright shapes that take away light: place of the feet, height
 uniform vec4 folk[8];

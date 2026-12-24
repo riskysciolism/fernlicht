@@ -120,7 +120,7 @@ int main(int argc, char** argv) {
 #ifdef HAS_PEOPLE
     fprintf(j, ",\"crew\":[");
     for (size_t k = 0; k < CREW.size(); k++) fprintf(j, "%s%d", k ? "," : "", CREW[k]);
-    fprintf(j, "],\"hatch\":[%d,%d],\"doors\":[%d,%d,%d]", HATCH, HATCH + 1, LEAF, GATE, LOBBY);
+    fprintf(j, "],\"hatch\":[%d,%d],\"doors\":[%d,%d,%d],\"yard\":%d", HATCH, HATCH + 1, LEAF, GATE, LOBBY, YARD);
 #endif
     fprintf(j, "}");
     printf("belt %zu shoes, %zu wheels\n", BELT.size(), WHEEL.size());

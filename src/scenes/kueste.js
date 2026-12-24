@@ -212,30 +212,59 @@ SCENES.kueste = {
             T1(6.4, 41.6, floor),
           ],
           slots: [
-            { at: T1(4.6, 41.0, floor), to: T1(2.0, 40.0, floor), pose: 'work' },
-            { at: T1(5.4, 42.4, floor), to: T1(4.0, 43.6, floor), pose: 'look' },
+            { at: T1(4.6, 41.0, floor), to: T1(2.0, 40.0, floor), pose: 'tablet', holdL: 'tablet' },
+            { at: T1(5.4, 42.4, floor), to: T1(4.0, 43.6, floor), pose: 'back' },
           ],
         },
       },
       // place, where they look, what they do there
       near: [
-        [27.0, 83.2, 26.2, 84, 'work'],
         [-7.2, 94, -3, 112, 'look'],
-        [-6.4, 121, -7.5, 122.5, 'kneel'],
         [-5.2, 124.5, -40, 200, 'look'],
-        [7.4, 57, 5.4, 55, 'kneel'],
-        [1.6, 76, -1.4, 76.6, 'work'],
-        [33.6, 92, 28, 88, 'stand'],
-        [15.5, 73, 13.5, 71.5, 'kneel'],
+        [33.6, 92, 28, 88, 'look'],
+        [22, 90, 36, 118, 'look'],
+        [7.4, 57, 5.4, 55, 'probe'],
       ],
       far: [
         [7, -72, 60, -160, 'look'],
-        [-9, -44, -10.4, -45.6, 'kneel'],
+        [-9, -44, 0, 0, 'probe'],
         [13, -22, 60, 0, 'look'],
-        [10, 22, 11.4, 23, 'kneel'],
+        [10, 22, 0, 0, 'probe'],
         [3, -112, -40, -300, 'look'],
-        [15, 44, 16.2, 45.4, 'kneel'],
-        [-11, 6, -12.4, 5, 'work'],
+        [15, 44, 0, 0, 'probe'],
+        [-10, 6, 0, 0, 'probe'],
+      ],
+      // things to do with the hands: a point on a surface, the way out of it (n), where somebody stands (from, dist, side)
+      works: [
+        // the seam of the pipe in the yard; round: it runs about this axis
+        { on: 'yard', do: 'weld', at: [0.25, 1.05, 0.109], n: [0, 0.766, 0.643], from: [0, 0, 1], dist: 0.5, side: 0.12, span: 0.8, round: { axis: [1, 0, 0], r: 0.17 }, zone: 'pipe' },
+        // a bolt of its flange
+        { on: 'yard', do: 'wrench', at: [1.613, 1.125, 0.085], n: [1, 0, 0], dist: 0.44, side: 0.0, turn: 2.75, brace: [1.6, 0.98, 0.29], zone: 'flange' },
+        { on: 'yard', do: 'scan', at: [-0.62, 1.02, 0.138], n: [0, 0.6, 0.8], from: [0, 0, 1], dist: 0.66, zone: 'pipe' },
+        // the parked vehicle: hub of the front track, lockers between the tracks, the belts
+        { on: 'parked', do: 'wrench', at: [2.245, 0.72, 5.07], n: [1, 0, 0], low: true, dist: 0.74, side: 0.05, turn: 2.6, brace: [2.36, 1.12, 5.2], zone: 'hub' },
+        { on: 'parked', do: 'panel', at: [1.325, 1.56, 0.8], n: [1, 0, 0], dist: 0.6, zone: 'locker' },
+        { on: 'parked', do: 'wipe', at: [2.41, 1.18, 3.7], n: [1, 0, 0], dist: 0.52, side: 0.05, zone: 'belt2' },
+        { on: 'parked', do: 'scan', at: [2.41, 1.1, -3.9], n: [1, 0, 0], dist: 0.68, zone: 'belt' },
+        // switch boxes: at the lamp post, two on the wall of the machine house, the pipes beside its door, the fuel tank
+        { do: 'panel', at: [26.4, 0, 84], n: [1, 0, 0], up: 1.76, dist: 0.6, side: 0.05 },
+        { do: 'panel', at: house(11.2, -0.44), n: [s, 0, -c], up: 1.38, dist: 0.58 },
+        { do: 'scan', at: house(6.2, -0.55), n: [s, 0, -c], up: 1.4, dist: 0.66 },
+        { do: 'scan', at: house(17.2, -0.7), n: [s, 0, -c], up: 1.35, dist: 0.7 },
+        { do: 'wrench', at: [38.03, 0, 103.06], n: [-0.789, 0, -0.614], up: 1.34, dist: 0.6, turn: 2.7 },
+      ],
+      // the things of the yard as thick lines in its own coordinates, and the two seats on its bench
+      yard: [
+        [-1.75, 0, 1.6, 0, 0.12],
+        [-1.95, 0.95, -1.95, 1.0, 0.35],
+        [0.05, 1.7, 0.1, 1.7, 0.42],
+        [3.1, 1.15, 5.5, 1.15, 0.12],
+        [-2.75, -1.4, -2.6, 1.55, 0.1],
+        [1.55, 1.55, 1.56, 1.55, 0.1],
+      ],
+      bench: [
+        [3.55, 1.12],
+        [4.4, 1.12],
       ],
       sea: [
         [-11, 62, -160, 90, 'look'],
@@ -249,32 +278,32 @@ SCENES.kueste = {
         [8, 88],
         [3, 60],
       ],
-      // suit, helmet, pack and its colour, size, pace; home; away: they come with the vehicle
+      // suit, plates over it, marks, helmet and its shell, kit, pack and its colour, size, pace; home; without: they come with the vehicle
       people: [
-        { suit: [0.105, 0.097, 0.08], shell: [0.6, 0.62, 0.64], pack: 0, bag: [0.42, 0.44, 0.44], size: 1.0, pace: 1.14, shift: 'frueh', home: 'haus' },
-        { suit: [0.05, 0.053, 0.056], shell: [0.16, 0.17, 0.18], pack: 0, bag: [0.3, 0.32, 0.32], size: 1.04, pace: 1.2, shift: 'tag', home: 'turm' },
-        { suit: [0.15, 0.14, 0.118], shell: [0.62, 0.63, 0.64], pack: 1, bag: [0.75, 0.75, 0.73], size: 0.95, pace: 1.08, shift: 'tag', home: 'haus' },
-        { suit: [0.25, 0.085, 0.022], shell: [0.58, 0.6, 0.62], pack: 3, bag: [0.45, 0.45, 0.45], size: 0.99, pace: 1.12, shift: 'frueh', home: 'tor', tools: true },
-        { suit: [0.082, 0.09, 0.075], shell: [0.6, 0.6, 0.58], pack: 2, bag: [0.6, 0.62, 0.58], size: 1.02, pace: 1.24, shift: 'spaet', home: 'haus' },
-        { suit: [0.092, 0.086, 0.072], shell: [0.42, 0.12, 0.018], pack: 1, bag: [0.32, 0.35, 0.36], size: 0.97, pace: 1.1, shift: 'nacht', home: 'turm' },
-        { suit: [0.066, 0.069, 0.07], shell: [0.6, 0.62, 0.64], pack: 3, bag: [0.5, 0.5, 0.5], size: 1.01, pace: 1.16, driver: true, tools: true },
-        { suit: [0.17, 0.16, 0.138], shell: [0.6, 0.62, 0.64], pack: 0, bag: [0.52, 0.5, 0.44], size: 0.98, pace: 1.12, driver: true },
+        { suit: [0.105, 0.097, 0.08], plate: [0.34, 0.33, 0.29], mark: [0.5, 0.5, 0.48], helm: 0, shell: [0.6, 0.62, 0.64], kit: 0, pack: 0, bag: [0.42, 0.44, 0.44], size: 1.0, pace: 1.2, shift: 'frueh', home: 'haus' },
+        { suit: [0.052, 0.055, 0.06], plate: [0.09, 0.095, 0.1], mark: [0.05, 0.28, 0.4], helm: 3, shell: [0.075, 0.08, 0.088], kit: 3, pack: 2, bag: [0.3, 0.32, 0.33], size: 1.04, pace: 1.28, shift: 'tag', home: 'turm' },
+        { suit: [0.42, 0.405, 0.365], plate: [0.5, 0.49, 0.45], mark: [0.52, 0.16, 0.022], helm: 1, shell: [0.6, 0.59, 0.55], kit: 3, pack: 1, bag: [0.75, 0.75, 0.73], size: 0.95, pace: 1.16, shift: 'tag', home: 'haus' },
+        { suit: [0.2, 0.074, 0.024], plate: [0.13, 0.13, 0.13], mark: [0.55, 0.5, 0.42], helm: 2, shell: [0.24, 0.245, 0.25], kit: 2, pack: 3, bag: [0.45, 0.45, 0.45], size: 0.99, pace: 1.18, shift: 'frueh', home: 'tor', tools: true },
+        { suit: [0.27, 0.262, 0.24], plate: [0.4, 0.4, 0.385], mark: [0.5, 0.15, 0.02], helm: 0, shell: [0.62, 0.62, 0.6], kit: 1, pack: 0, bag: [0.6, 0.6, 0.56], size: 1.03, pace: 1.22, shift: 'spaet', home: 'haus', tools: true },
+        { suit: [0.092, 0.086, 0.072], plate: [0.3, 0.29, 0.26], mark: [0.42, 0.12, 0.018], helm: 1, shell: [0.42, 0.4, 0.35], kit: 0, pack: 1, bag: [0.32, 0.35, 0.36], size: 0.97, pace: 1.17, shift: 'nacht', home: 'turm' },
+        { suit: [0.115, 0.1, 0.078], plate: [0.2, 0.2, 0.2], mark: [0.3, 0.09, 0.02], helm: 2, shell: [0.3, 0.3, 0.29], kit: 2, pack: 3, bag: [0.5, 0.5, 0.5], size: 1.01, pace: 1.22, driver: true, tools: true },
+        { suit: [0.37, 0.36, 0.34], plate: [0.46, 0.46, 0.44], mark: [0.4, 0.05, 0.03], helm: 3, shell: [0.56, 0.57, 0.58], kit: 3, pack: 0, bag: [0.52, 0.5, 0.44], size: 0.98, pace: 1.19, driver: true },
       ],
       // hour and errand; every shift knows several days
       days: {
         frueh: [
-          [[5.6, 'change', 'turm'], [6.6, 'round'], [8, 'cab'], [9.5, 'meet'], [11, 'far'], [13, 'sea'], [13.8, 'change', 'haus']],
-          [[5.8, 'round'], [7.2, 'job'], [8.8, 'change', 'tor'], [9.6, 'meet'], [10.8, 'cab'], [12.6, 'change', 'haus'], [13.5, 'sea']],
-          [[5.5, 'sea'], [6.4, 'change', 'tor'], [7.8, 'far'], [10, 'change', 'turm'], [12, 'round'], [13.9, 'change', 'haus']],
+          [[5.6, 'change', 'turm'], [6.6, 'round'], [8, 'cab'], [9.5, 'rest'], [11, 'far'], [13, 'sea'], [13.8, 'change', 'haus']],
+          [[5.8, 'round'], [7.2, 'job'], [8.8, 'change', 'tor'], [9.6, 'rest'], [10.8, 'cab'], [12.6, 'change', 'haus'], [13.5, 'sea']],
+          [[5.5, 'sea'], [6.4, 'change', 'tor'], [7.8, 'far'], [10, 'job'], [12, 'round'], [13.9, 'change', 'haus']],
         ],
         tag: [
-          [[8, 'round'], [9.6, 'meet'], [10.6, 'change', 'tor'], [12.2, 'sea'], [13.4, 'far'], [15.6, 'cab'], [17, 'change', 'haus']],
+          [[8, 'round'], [9.6, 'job'], [10.6, 'change', 'tor'], [12.2, 'sea'], [13.4, 'far'], [15.6, 'cab'], [17, 'change', 'haus']],
           [[8.2, 'far'], [10.2, 'job'], [11.6, 'change', 'turm'], [13, 'meet'], [14.4, 'round'], [16.2, 'sea'], [17.2, 'change', 'haus']],
           [[7.8, 'job'], [9.8, 'cab'], [11.4, 'round'], [13.2, 'change', 'haus'], [14.6, 'far'], [16.6, 'meet'], [17.4, 'change', 'turm']],
         ],
         spaet: [
-          [[14, 'round'], [15.4, 'cab'], [16.8, 'meet'], [18, 'change', 'turm'], [19.8, 'far'], [21.4, 'change', 'haus']],
-          [[14.2, 'change', 'tor'], [15.2, 'far'], [17.2, 'job'], [18.8, 'sea'], [20.4, 'round'], [21.8, 'change', 'haus']],
+          [[14, 'round'], [15.4, 'job'], [16.8, 'rest'], [18, 'change', 'turm'], [19.8, 'far'], [21.4, 'change', 'haus']],
+          [[14.2, 'change', 'tor'], [15.2, 'far'], [17.2, 'job'], [18.8, 'job'], [20.4, 'round'], [21.8, 'change', 'haus']],
           [[13.8, 'sea'], [15, 'job'], [16.6, 'meet'], [18.4, 'cab'], [20, 'change', 'turm'], [21.6, 'round']],
         ],
         nacht: [

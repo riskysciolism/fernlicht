@@ -170,26 +170,75 @@ void main() {
              0);
     return;
   }
+#define pow2(x) ((x) * (x))
   // people: cloth, hard shell and visor
   if (car > 2.5) {
     bool cloth = m == 15;
     vec3 al = vc.rgb;
-    vec2 ux = dFdx(Lp.xy), uy = dFdy(Lp.xy), s = Lp.xy;
+    int tag = int(ex.y + .5), bn = tag & 31;
+    float ds = length(P - eye), nf = smoothstep(24., 5., ds), px = max(length(dFdx(Lp)), length(dFdy(Lp)));
+    // directions on the surface: up the upright figure and across
     vec3 r1 = cross(dFdy(P), n), r2 = cross(n, dFdx(P));
-    float sg = dot(cross(dFdx(P), dFdy(P)), n) < 0. ? -1. : 1., ds = length(P - eye), nf = smoothstep(26., 6., ds);
-    vec3 T0 = normalize((r1 * ux.x + r2 * uy.x) * sg + 1e-7), T1 = normalize((r1 * ux.y + r2 * uy.y) * sg + 1e-7);
-    float f = texture(N, s * .9 + .3).r * .6 + texture(N, s * 2.7).g * .4;
-    if (cloth) {
-      // creases run across the limbs
-      vec2 q = s * vec2(.55, 1.5);
-      vec2 e = texture(N, q).r - vec2(texture(N, q + vec2(.012, 0)).r, texture(N, q + vec2(0, .012)).r);
-      n = normalize(n + (T0 * e.x + T1 * e.y) * 2.4 * nf);
-      al *= .72 + .56 * f;
-    } else
-      al *= .88 + .24 * f;
-    // snow on the boots, dust further up
-    float dust = step(0., ex.y) * smoothstep(.55, .05, ex.y) * smoothstep(.50, .74, f + .08 * smoothstep(.3, .0, ex.y));
-    al = mix(al, vec3(.50, .55, .60), dust * .30);
+    float sg = dot(cross(dFdx(P), dFdy(P)), n) < 0. ? -1. : 1.;
+    vec3 T1 = normalize((r1 * dFdx(Lp.y) + r2 * dFdy(Lp.y)) * sg + 1e-7), T0 = normalize(cross(T1, n) + 1e-7);
+    vec2 s = abs(Ln.x) > .7 ? Lp.zy : abs(Ln.y) > .75 ? Lp.xz : Lp.xy;
+    float f = texture(N, s * .9 + .3).r * .6 + texture(N, s * 2.7).g * .4, fine = texture(N, s * 7.3).g;
+    if (cloth && tag > 31) {
+      float sx = Lp.x < 0. ? -1. : 1., arm = float(bn == 4 || bn == 6), leg = float(bn == 8 || bn == 11), y = Lp.y,
+            lx = arm * .228 + leg * .1, dx = (Lp.x * (arm + leg > .5 ? sx : 1.)) - lx, an = atan(Lp.z, dx), rad = arm > .5 ? .07 : leg > .5 ? .095 : .165,
+            soft = px * .8 + .0004;
+#define LINE(d, w) smoothstep(w + soft, w - soft * .4, abs(d))
+      // seams: down both sides, yoke, zip with its flap, stitches beside them
+      float sd = arm + leg > .5 ? abs(an) * rad : min(abs(abs(an) - .16), abs(abs(an) - 2.98)) * rad, inn = arm + leg > .5 ? (3.1416 - abs(an)) * rad : 1.;
+      float seam = max(LINE(sd, .0016), LINE(inn, .0016)), st = 0.;
+      if (arm + leg < .5) {
+        float zip = LINE(Lp.x, .0035) * step(0., Lp.z) * step(.86, y);
+        seam = max(seam, max(zip, LINE(abs(Lp.x) - .030, .0012) * step(0., Lp.z)));
+        seam = max(seam, max(LINE(y - 1.335 - abs(Lp.x) * .12, .0016), LINE(y - .90 + abs(Lp.x) * .35, .0016) * step(0., Lp.z)));
+        al = mix(al, vec3(.05), zip * step(.4, fract(y * 140.)) * nf);
+      } else {
+        for (int i = 0; i < 3; i++) {
+          float h = arm > .5 ? (i == 0 ? 1.262 : i == 1 ? 1.085 : 1.44) : (i == 0 ? .885 : i == 1 ? .62 : .43);
+          seam = max(seam, LINE(y - h - .012 * sin(an * 2.), .0015));
+        }
+      }
+      st = LINE(sd - .0065, .0009) * step(.45, fract(y * 170.));
+      // ribbed panels where it has to stretch: elbow, back of the knee, flanks, inside of the thigh
+      float bay = arm > .5 ? smoothstep(1.095, 1.115, y) * smoothstep(1.250, 1.230, y) * smoothstep(-.2, .1, -cos(an) + .55)
+                  : leg > .5 ? max(smoothstep(.43, .45, y) * smoothstep(.60, .58, y) * smoothstep(.1, -.15, Lp.z / rad),
+                                   smoothstep(.63, .66, y) * smoothstep(2.35, 2.5, abs(an)))
+                             : smoothstep(1.02, 1.05, y) * smoothstep(1.32, 1.29, y) * smoothstep(.80, .86, abs(cos(an)));
+      al = mix(al, vec3(.045, .048, .052) + al * .12, bay * .92);
+      float rib = sin(y * 6.2832 / .0125);
+      n = normalize(n + T1 * rib * .42 * bay * smoothstep(.006, .0015, px));
+      al *= 1. - .30 * bay * smoothstep(.2, 1., -rib) * smoothstep(.006, .0015, px);
+      // creases gather at the joints and run across, long soft folds elsewhere
+      float jn = arm > .5 ? exp(-pow2((y - 1.17) / .07)) + .6 * exp(-pow2((y - 1.42) / .06))
+                 : leg > .5 ? exp(-pow2((y - .505) / .08)) + .9 * exp(-pow2((y - .90) / .05)) + .9 * exp(-pow2((y - .24) / .05))
+                            : exp(-pow2((y - 1.06) / .07));
+      vec2 q = vec2(an * rad * 1.1, y * 3.1) + vec2(0, sx * .37);
+      vec2 e = texture(N, q).r - vec2(texture(N, q + vec2(.014, 0)).r, texture(N, q + vec2(0, .014)).r);
+      vec2 q2 = vec2(an * rad * 3.1, y * 8.3);
+      e += .5 * (texture(N, q2).g - vec2(texture(N, q2 + vec2(.014, 0)).g, texture(N, q2 + vec2(0, .014)).g));
+      n = normalize(n + (T0 * e.x + T1 * e.y) * (.75 + 2.3 * jn) * (1. - bay * .7) * smoothstep(40., 9., ds));
+      // seams pull the cloth in, weave close by, wear and dirt on knees, seat and cuffs
+      al *= (1. - .55 * seam * nf) * (1. + .5 * st * smoothstep(8., 3., ds)) * (.80 + .40 * f) * (.90 + .20 * fine);
+      al *= 1. - .16 * jn * smoothstep(.45, .65, f);
+      al *= 1. + .10 * sin(Lp.x * 2600.) * sin(Lp.y * 2600.) * smoothstep(.0009, .0003, px);
+    } else {
+      al *= (.84 + .32 * f) * (.95 + .10 * fine);
+      // scuffs down to brighter material
+      float sc = texture(N, s * 3.1).r * .55 + texture(N, s * 11.).b * .45;
+      al = mix(al, al * 1.5 + .03, smoothstep(.62, .70, sc) * .5 * nf * float(m != 14));
+      vec2 q = s * 5.;
+      vec2 e = texture(N, q).g - vec2(texture(N, q + vec2(.02, 0)).g, texture(N, q + vec2(0, .02)).g);
+      if (m != 14) n = normalize(n + (T0 * e.x + T1 * e.y) * .30 * nf);
+    }
+    // snow on the boots, dust further up; tools stay clean
+    float dust = step(float(bn), 13.5) * smoothstep(.50, .03, Lp.y) * smoothstep(.50, .74, f + .08 * smoothstep(.3, .0, Lp.y));
+    al = mix(al, vec3(.50, .55, .60), dust * mix(.30, .16, step(float(bn), 13.5) * float(!cloth)));
+    // folds and undersides see less of the sky
+    float ao = mix(1., .62, smoothstep(.0, -.8, Nn.y) * .6) * (tag > 31 && cloth && bn > 7 ? mix(.72, 1., smoothstep(.0, .035, abs(Lp.x) - .028 + max(0., .5 - Lp.y))) : 1.);
     vec3 u = uvw(P + Nn * .3);
     vec4 a = texture(L1, u), b = texture(L2, u);
     vec3 fd = texture(L3, u).rgb * 2. - 1., ld = b.rgb * 2. - 1.;
@@ -199,6 +248,7 @@ void main() {
     float sv = sunC.r > .001 && dot(Nn, sunD) > -.05 ? sunSoft(P + Nn * .06) : 0.;
     if (hBox.w > .5) sv *= besides(P).x;
     vec3 E = SK(lc, ld, l1) + SK(fc, fd, f1) + sunC * sv * max(0., dot(n, sunD));
+    E *= ao;
     // light thrown back by the snow
     E += fc * .22 * max(0., -n.y * .7 + .3) * (1. - ins) + beam(P, n) + torchLight(P, n);
     if (sPos.w > 0.) {
@@ -207,7 +257,7 @@ void main() {
       E += sCol * sPos.w / (q2 + 14.) * max(0., dot(n, q) / sqrt(q2) * .8 + .2);
     }
     vec3 r = reflect(-V, n), S = vec3(0);
-    float fre = .04 + .96 * pow(1. - max(0., dot(n, V)), 5.), gl2 = m == 14 ? 1. : cloth ? .0 : .16;
+    float fre = .04 + .96 * pow(1. - max(0., dot(n, V)), 5.), gl2 = m == 14 ? 1. : cloth ? .0 : .20;
     if (gl2 > 0.) {
       float up = smoothstep(-.10, .25, r.y);
       vec3 sk = FL * uLight.y * mix(vec3(.60, .60, .62), vec3(1.15, 1.1, 1.05), up) * .9 * (1. - ins) + fluence(P + r * 1.6) * .045;

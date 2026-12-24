@@ -22,7 +22,7 @@ Die Leiste links oben führt zu Szenen, Positionen, Rundgang und Vollbild. Unter
 
 An der Küste ist ein Versorgungsfahrzeug unterwegs. Es sucht sich jede Fahrt neu aus und macht dazwischen unterschiedlich lange Pausen. Ohne Fahrer bewegt es sich nicht, bis zu drei weitere Personen fahren mit. Spuren bleiben und werden mit jeder Überfahrt tiefer, auch über das Schließen der Seite hinaus. 
 
-Auf dem Gelände arbeiten acht Personen in Schutzanzügen. Sie haben Früh-, Tag-, Spät- oder Nachtdienst, gehen Runden, treffen sich, schauen aufs Meer, steigen in Fahrzeuge und verschwinden in Gebäuden. Meist sind eine oder zwei draußen, nachts höchstens eine. Wird es dunkel oder trüb, schalten sie Taschenlampen ein.
+Auf dem Gelände arbeiten acht Personen in Schutzanzügen. Sie haben Früh-, Tag-, Spät- oder Nachtdienst, gehen Runden, schweißen und schrauben, messen, nehmen Bodenproben, sitzen auf der Bank, schauen aufs Meer, steigen in Fahrzeuge und verschwinden in Gebäuden. Meist sind eine oder zwei draußen, nachts noch weniger. Wird es dunkel oder trüb, schalten sie Taschenlampen ein.
 
 Unter „Steuerung → Szene und Licht“ lassen sich Fahrzeug und Personen abschalten, dort verwischst du auch alle Spuren.
 

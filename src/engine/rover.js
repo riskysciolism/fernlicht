@@ -167,6 +167,19 @@ const terrainFor = ({ reach, head, step, low, high, steep }) => {
         }
       }
     }
+    // the yard is no part of the primitives: its things as thick lines
+    const y = SCENE.crew && sceneData.m?.yard && sceneData.m.at.at(-1);
+    if (y)
+      for (const [x0, z0, x1, z1, r] of SCENE.crew.yard) {
+        const w = (x, z) => [y[10] + y[1] * x + y[7] * z, y[12] + y[3] * x + y[9] * z],
+          a = w(x0, z0),
+          b = w(x1, z1);
+        for (let t = 0; t <= 1; t += 0.05) {
+          const x = a[0] + (b[0] - a[0]) * t,
+            z = a[1] + (b[1] - a[1]) * t;
+          near(x - r, x + r, z - r, z + r, (u, v) => Math.hypot(u - x, v - z) < reach + r);
+        }
+      }
     for (const t of rides.list) wear(lineOf(unpackWay(t)));
   };
   const cell = (x, z) => {

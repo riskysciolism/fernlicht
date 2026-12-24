@@ -169,6 +169,29 @@ function haloAdd(e, add) {
           0.1 + 0.75 * f ** 3,
         );
     }
+  if (crew) {
+    const [x, y, z, k] = crew.arc;
+    if (k > 0.1) {
+      const d = V3.sub(e, [x, y, z]),
+        l = Math.hypot(...d);
+      add(
+        V3.add([x, y, z], d, 0.12 / l),
+        -(0.35 + l * 0.006) * (1 - 0.35 * day),
+        [0.66, 0.84, 1],
+        (k / 9) * 1.5,
+      );
+      add(V3.add([x, y, z], d, 0.1 / l), 0.05 + l * 0.0012, [1, 1, 1], (k / 9) * 2.2);
+    }
+    for (const q of crew.sparks) {
+      const f = 1 - q.t / q.T;
+      add(
+        q.p,
+        0.014 + 0.0009 * Math.hypot(...V3.sub(e, q.p)),
+        [1, 0.35 + 0.45 * f, 0.08 + 0.3 * f * f],
+        0.9 * f,
+      );
+    }
+  }
   if (wisp.k > 0.3) {
     const l = Math.hypot(...wisp.p.map((v, i) => e[i] - v));
     add(

@@ -40,6 +40,9 @@ const crew =
           shade: [],
           beams: [],
           rays: [],
+          taken: new Set(), // places somebody is working at
+          arc: [0, 0, 0, 0],
+          sparks: [],
           hold: 0, // errands the vehicle waits for
           day: '',
           next: 6 + Math.random() * 14,
@@ -202,16 +205,42 @@ function face(p, dt, a, k = 2.4) {
   return Math.abs(d);
 }
 function* idle(p, t, a) {
+  const pose = p.pose,
+    free = pose === 'stand' || pose === 'look';
+  let gest = 0;
+  p.fidget ??= between(5, 14);
   while (t > 0) {
     const dt = yield;
     t -= dt;
     p.v = Math.max(0, p.v - 2.5 * dt);
     if (a !== undefined) face(p, dt, a, 1.5);
+    // nobody stands like a post: a strap is pulled straight, the wrist device read, the hand shades the visor
+    if (free && !p.y3) {
+      if (gest > 0) {
+        if ((gest -= dt) <= 0 || t < 0.8) {
+          gest = 0;
+          p.pose = pose;
+          p.fidget = between(7, 20);
+        }
+      } else if ((p.fidget -= dt) < 0 && t > 5) {
+        p.pose = pickOne(
+          p.holdL
+            ? ['strap']
+            : pose === 'look'
+              ? ['brow', 'back', 'hips', 'brow', 'strap']
+              : ['hips', 'wrist', 'strap', 'adjust', 'back'],
+        );
+        gest = ['back', 'hips'].includes(p.pose) ? between(6, 16) : between(2.5, 5);
+      }
+    }
     if (p.shoo) {
       p.shoo = false;
+      if (gest) p.pose = pose;
+      gest = 0;
       yield* makeRoom(p);
     }
   }
+  if (free) p.pose = pose;
 }
 // out of the way of the vehicle, square to where it is going
 function* makeRoom(p) {
@@ -306,6 +335,27 @@ function* walkTo(p, x, z, o = {}) {
     yield* idle(p, 0.4);
   }
 }
+// the last steps up to something: slowly, straight there, looking at it
+function* closeUp(p, x, z, a) {
+  p.pose = 'stand';
+  for (let t = 0; t < 8;) {
+    const dt = yield,
+      dx = x - p.x,
+      dz = z - p.z,
+      l = Math.hypot(dx, dz),
+      off = face(p, dt, a, 2.2);
+    t += dt;
+    if (l < 0.012 && off < 0.06) break;
+    p.v += clampTo(Math.min(0.62, 0.06 + l * 1.5) - p.v, 1.6 * dt);
+    const s = Math.min(l, p.v * dt);
+    if (l > 1e-4) {
+      p.x += (dx / l) * s;
+      p.z += (dz / l) * s;
+    }
+    p.y = groundAt(p.x, p.z);
+  }
+  p.v = 0;
+}
 // along given points in space: through doors, up stairs, over the ledge of a cab
 function* follow(p, pts, pace = p.pace, o = {}) {
   p.y3 = true;
@@ -356,6 +406,7 @@ function* leaveHouse(p) {
     }
     p.slot = -1;
     p.pose = 'stand';
+    p.holdL = null;
     p.inside = true;
     yield* follow(p, way.slice(0, -1).reverse());
   } else {
@@ -384,7 +435,6 @@ function* leaveHouse(p) {
 function* enterHouse(p, name) {
   const d = crew.doors[name],
     way = d.way.map(onGround);
-  p.case = false;
   yield* walkTo(p, way[0][0], way[0][2]);
   if (!d.slots) while (d.busy) yield* idle(p, 1, Math.atan2(way[1][0] - p.x, way[1][2] - p.z));
   d.busy = !d.slots;
@@ -399,6 +449,7 @@ function* enterHouse(p, name) {
       const t = d.slots[free];
       yield* follow(p, [t.at], 0.7);
       p.pose = t.pose;
+      p.holdL = t.holdL ?? null;
       yield* idle(p, 1.5, Math.atan2(t.to[0] - t.at[0], t.to[2] - t.at[2]));
     }
   } else {
@@ -412,6 +463,7 @@ function* enterHouse(p, name) {
     d.close = true;
     while (d.shut < 1) face(p, yield, Math.atan2(way[0][0] - p.x, way[0][2] - p.z), 1.6);
     p.shown = false;
+    p.holdL = p.holdR = p.put = null;
     p.at = name;
     yield* idle(p, 3 + Math.random() * 3);
     d.close = !lock;
@@ -470,8 +522,8 @@ function* climbIn(p, v, seat) {
     v.busy = false;
     return false;
   }
-  p.case = false;
   yield* idle(p, 0.9, w.in());
+  Object.assign(p, { holdL: null, holdR: null, put: null });
   v.open = true;
   yield* idle(p, 0.8, w.in());
   p.climbs = true;
@@ -513,21 +565,205 @@ function* climbOut(p, v) {
   p.climbs = p.y3 = false;
 }
 
-// ----- errands
-const spotAt = (p, q) => ({
-  x: q[0] + between(-0.6, 0.6),
-  z: q[1] + between(-0.6, 0.6),
-  a: Math.atan2(q[2] - q[0], q[3] - q[1]),
-  pose: q[4],
+// ----- work on real objects. A site names a point on a surface, the way out of it and what is to be done there; it may
+// belong to the yard, to the parked vehicle or to the place itself.
+const yardFrame = () => {
+  const m = sceneData.m.at.at(-1);
+  return { X: m.slice(1, 4), U: m.slice(4, 7), Z: m.slice(7, 10), o: m.slice(10, 13) };
+};
+function siteAt(p, q) {
+  const F = q.on === 'yard' ? yardFrame() : q.on === 'parked' ? crew.parked.frame() : null,
+    put = v => (F ? V3.at(F.o, [F.X, F.U, F.Z], ...v) : v),
+    dir = v => (F ? V3.at([0, 0, 0], [F.X, F.U, F.Z], ...v) : v),
+    at = put(q.at),
+    n = V3.unit(dir(q.n)),
+    flat = q.from ? dir(q.from) : n,
+    l = Math.hypot(flat[0], flat[2]) || 1,
+    a = Math.atan2(-flat[0], -flat[2]),
+    left = [Math.cos(a), 0, -Math.sin(a)],
+    d = (q.dist ?? (q.low ? 0.6 : 0.56)) * p.size,
+    x = at[0] + (flat[0] / l) * d + left[0] * (q.side ?? 0.08),
+    z = at[2] + (flat[2] / l) * d + left[2] * (q.side ?? 0.08);
+  if (q.up !== undefined) at[1] = groundAt(x, z) + q.up;
+  return {
+    x,
+    z,
+    a,
+    low: q.low,
+    zone: q.zone ?? q,
+    task: {
+      do: q.do,
+      at,
+      n,
+      along: q.along ? dir(q.along) : left,
+      span: q.span,
+      round: q.round && { axis: dir(q.round.axis), r: q.round.r },
+      from: q.turn,
+      brace: q.brace && put(q.brace),
+      look: at,
+    },
+  };
+}
+const HANDS = { weld: 'weld', wrench: 'wrench', scan: 'scan', wipe: 'brush', probe: 'probe' };
+// hands to the object and back
+function* reachFor(p, to, a) {
+  while (Math.abs(p.grip - to) > 0.001) {
+    const dt = yield;
+    p.grip += clampTo(to - p.grip, dt / (to ? 1.0 : 0.8));
+    p.v = 0;
+    face(p, dt, a, 1.2);
+  }
+}
+function* workAt(p, q, t) {
+  const w = siteAt(p, q),
+    tool = HANDS[q.do],
+    carried = p.holdL;
+  if (crew.taken.has(w.zone)) return false;
+  crew.taken.add(w.zone);
+  try {
+    if (!(yield* walkTo(p, w.x - Math.sin(w.a) * 0.75, w.z - Math.cos(w.a) * 0.75))) return false;
+    p.eye = w.task.at;
+    yield* closeUp(p, w.x, w.z, w.a);
+    yield* idle(p, 0.7, w.a);
+    if (carried && carried !== 'tablet') {
+      // the case goes down beside the feet
+      const sd = [Math.cos(w.a), 0, -Math.sin(w.a)],
+        f = [Math.sin(w.a), 0, Math.cos(w.a)],
+        x = p.x + sd[0] * 0.46 - f[0] * 0.05,
+        z = p.z + sd[2] * 0.46 - f[2] * 0.05;
+      p.pose = 'kneel';
+      yield* idle(p, 1.3, w.a);
+      p.put = { o: [x, groundAt(x, z) + 0.285 * p.size, z], F: pointing(f, [0, 1, 0]) };
+      yield* idle(p, 0.8, w.a);
+      if (!w.low) p.pose = 'hips';
+    } else p.pose = 'hips';
+    yield* idle(p, 1.0, w.a);
+    p.holdR = tool ?? null;
+    if (q.do === 'panel') p.holdL = 'tablet';
+    p.pose = w.low ? 'kneel' : 'work';
+    yield* idle(p, 1.3, w.a);
+    while (t > 0) {
+      p.task = w.task;
+      if (q.do === 'weld') p.maskDown = true;
+      yield* reachFor(p, 1, w.a);
+      for (let b = between(9, 22); b > 0 && t > 0;) {
+        const dt = yield;
+        b -= dt;
+        t -= dt;
+        p.v = 0;
+        face(p, dt, w.a, 1.2);
+        if (q.do === 'weld') {
+          // short beads with pauses between them
+          p.bead = (p.bead ?? 1) - dt;
+          if (p.bead < 0) {
+            p.arc = !p.arc;
+            p.bead = p.arc ? between(1.6, 4.2) : between(0.7, 1.8);
+          }
+        }
+        if (p.shoo) break;
+      }
+      p.arc = false;
+      yield* reachFor(p, 0, w.a);
+      p.maskDown = false;
+      p.task = null;
+      if (p.shoo) break;
+      // a step back from the work: what does it look like?
+      if (t > 6) {
+        p.pose = w.low ? 'kneel' : pickOne(['hips', 'stand', 'wrist']);
+        const c = between(2.5, 6);
+        t -= c;
+        yield* idle(p, c, w.a);
+        p.pose = w.low ? 'kneel' : 'work';
+      }
+    }
+    if (p.put) {
+      p.pose = 'kneel';
+      yield* idle(p, 1.6, w.a);
+      p.put = null;
+    } else {
+      p.pose = 'hips';
+      yield* idle(p, 0.9, w.a);
+    }
+    p.holdR = null;
+    p.holdL = carried;
+    p.pose = 'stand';
+    p.eye = null;
+    yield* idle(p, 1.3);
+    return true;
+  } finally {
+    crew.taken.delete(w.zone);
+    Object.assign(p, { task: null, holdR: null, put: null, eye: null, maskDown: false, arc: false });
+  }
+}
+// kneels down somewhere and puts the probe into the ground
+const sample = (x, z) => ({
+  do: 'probe',
+  at: [x, 0, z],
+  n: [Math.sin(x * 3), 0, Math.cos(z * 2)],
+  up: 0,
+  low: true,
+  dist: 0.4,
+  side: 0.02,
 });
+const mend = (p, kinds) => {
+  const l = SCENE.crew.works.filter(q => (!kinds || kinds.includes(q.do)) && !crew.taken.has(q.zone ?? q));
+  return l.length ? pickOne(l) : null;
+};
+// ----- errands
 function* visit(p, q, t) {
-  const s = spotAt(p, q);
-  if (!(yield* walkTo(p, s.x, s.z))) return;
-  yield* idle(p, 0.8, s.a);
-  p.pose = s.pose;
-  yield* idle(p, t, s.a);
+  if (q[4] === 'probe') {
+    const w = sample(q[0] + between(-1.5, 1.5), q[1] + between(-1.5, 1.5));
+    p.holdL ??= 'box';
+    return yield* workAt(p, w, t);
+  }
+  const x = q[0] + between(-0.6, 0.6),
+    z = q[1] + between(-0.6, 0.6),
+    a = Math.atan2(q[2] - q[0], q[3] - q[1]);
+  if (!(yield* walkTo(p, x, z))) return;
+  yield* idle(p, 0.8, a);
+  p.pose = q[4];
+  yield* idle(p, t, a);
   p.pose = 'stand';
   yield* idle(p, 1.2);
+}
+// on the bench; w.seat 0 or 1
+function* sitDown(p, w, seat, t) {
+  const F = yardFrame(),
+    [x, z] = SCENE.crew.bench[seat],
+    at = (a, b) => V3.at(F.o, [F.X, F.U, F.Z], a, 0, b),
+    front = at(x, z - 0.36),
+    before = at(x, z - 1.0),
+    a = Math.atan2(-F.Z[0], -F.Z[2]);
+  if (!(yield* walkTo(p, before[0], before[2]))) return false;
+  yield* idle(p, 0.4);
+  yield* closeUp(p, front[0], front[2], a);
+  p.seatY = F.o[1] + 0.465 - p.y;
+  const b = at(x, z),
+    slide = function* (from, to) {
+      for (let k = 0; k < 1;) {
+        const dt = yield;
+        k = Math.min(1, k + dt / 1.5);
+        p.x = from[0] + (to[0] - from[0]) * ease01(k);
+        p.z = from[2] + (to[2] - from[2]) * ease01(k);
+        p.v = 0;
+      }
+    };
+  p.pose = 'sit';
+  p.still = true;
+  yield* slide([p.x, 0, p.z], b);
+  w.there++;
+  for (; t > 0; t -= 1) {
+    // now and then a look at the neighbour
+    const o = crew.folk.find(q => q !== p && q.pose === 'sit');
+    if (o && t % 9 < 1) p.eye = Math.random() < 0.6 ? [o.x, o.hipY + 0.65, o.z] : null;
+    yield* idle(p, 1, a);
+  }
+  p.eye = null;
+  p.pose = 'stand';
+  yield* slide(b, front);
+  p.still = false;
+  yield* idle(p, 0.8);
+  return true;
 }
 const several = (l, n) => [...l].sort(() => Math.random() - 0.5).slice(0, n);
 const homeOf = p => (p.home && crew.doors[p.home] ? p.home : 'haus');
@@ -541,20 +777,32 @@ const ERRANDS = {
   *round(p) {
     const back = p.at;
     yield* leaveHouse(p);
-    for (const q of several(SCENE.crew.near, 2 + ((Math.random() * 2) | 0)))
-      yield* visit(p, q, between(18, 55));
+    for (let i = 0, n = 2 + ((Math.random() * 2) | 0); i < n; i++) {
+      const q = Math.random() < 0.55 && mend(p, ['panel', 'scan', 'wipe']);
+      if (q) yield* workAt(p, q, between(20, 50));
+      else yield* visit(p, pickOne(SCENE.crew.near), between(12, 35));
+    }
     yield* enterHouse(p, Math.random() < 0.6 ? back : pickOne(Object.keys(crew.doors)));
   },
-  // one place, with tools, for longer
+  // one place, with tools, for longer; the mechanics weld
   *job(p) {
+    const back = p.at,
+      q =
+        mend(p, p.tools && Math.random() < 0.65 ? ['weld'] : ['wrench', 'wipe', 'panel', 'scan']) ?? mend(p);
+    yield* leaveHouse(p);
+    if (q) {
+      if (q.do !== 'weld') p.holdL = 'case';
+      yield* workAt(p, q, between(100, 230));
+      const r = Math.random() < 0.4 && mend(p, ['wrench', 'scan', 'panel']);
+      if (r) yield* workAt(p, r, between(30, 80));
+    }
+    yield* enterHouse(p, back);
+  },
+  // a break on the bench, alone or in pairs
+  *rest(p, w) {
     const back = p.at;
     yield* leaveHouse(p);
-    p.case = true;
-    yield* visit(
-      p,
-      pickOne(SCENE.crew.near.filter(q => q[4] === 'work' || q[4] === 'kneel')),
-      between(90, 210),
-    );
+    yield* sitDown(p, w, w.host === p ? 0 : 1, w.time);
     yield* enterHouse(p, back);
   },
   // far out into the empty land
@@ -593,11 +841,20 @@ const ERRANDS = {
     yield* walkTo(p, w.x + Math.sin(a) * s, w.z + Math.cos(a) * s);
     w.there++;
     const to = a + (s > 0 ? Math.PI : 0);
+    p.voice = s > 0 ? 0 : Math.PI;
+    const other = () => crew.folk.find(q => q !== p && q.meets === w);
+    p.meets = w;
     yield* idle(p, 0.8, to);
     for (let t = 0; w.there < 2 && t < 150; t += 1) yield* idle(p, 1, to);
     p.pose = 'talk';
-    if (w.there > 1) for (; w.time > 0; w.time -= 0.5) yield* idle(p, 1, to);
+    if (w.there > 1)
+      for (; w.time > 0; w.time -= 0.5) {
+        const o = other();
+        p.eye = o && Math.random() < 0.85 ? [o.x, o.hipY + 0.72, o.z] : null;
+        yield* idle(p, 1, to);
+      }
     p.pose = 'stand';
+    p.meets = p.eye = null;
     yield* idle(p, w.host === p ? 0.5 : 3);
     yield* enterHouse(p, back);
   },
@@ -629,9 +886,7 @@ const ERRANDS = {
       .slice(0, 3);
     const s = q.length ? pickOne(q)[1] : null;
     p.to = s ?? null;
-    p.case = false;
     yield* climbOut(p, crew.rover);
-    if (p.tools) p.case = true;
     if (s) yield* visit(p, s, between(25, 70));
     else {
       // once round the vehicle
@@ -720,6 +975,14 @@ function meetUp(p) {
   send(pickOne(other), 'meet', w);
   return true;
 }
+function sitUp(p) {
+  if (crew.folk.some(q => q.what === 'rest')) return false;
+  const other = ready().filter(q => q !== p),
+    w = { host: p, there: 0, time: between(100, 260) };
+  send(p, 'rest', w);
+  if (other.length && outside() < limit() + 1 && Math.random() < 0.7) send(pickOne(other), 'rest', w);
+  return true;
+}
 let crewTick = 0;
 function crewStep(dt) {
   if (!crew || val('stop')) return;
@@ -737,6 +1000,7 @@ function crewStep(dt) {
       p.shown = p.inside = p.y3 = true;
       putFigure(p, ...t.at, Math.atan2(t.to[0] - t.at[0], t.to[2] - t.at[2]));
       p.pose = t.pose;
+      p.holdL = t.holdL ?? null;
     }
   }
   const dark = darkness();
@@ -767,11 +1031,19 @@ function crewStep(dt) {
         .map(p => [Math.hypot(p.x - c.x, p.z - c.z), p])
         .sort((a, b) => a[0] - b[0])
         .map(q => q[1]);
-    crew.shade = near.slice(0, LITE ? 4 : 8).flatMap(p => [p.x, p.y, p.z, (1.86 - p.q.low) * p.size]);
+    crew.shade = near
+      .slice(0, LITE ? 4 : 8)
+      .flatMap(p => [
+        p.x,
+        p.y,
+        p.z,
+        (1.86 - p.q.low - 0.42 * ease01(p.q.kneel) - 0.45 * ease01(p.q.seat)) * p.size,
+      ]);
     const lamps = near.filter(p => p.torch && p.lens).slice(0, LITE ? 2 : 4);
     crew.beams = lamps.flatMap(p => [...p.lens, 46]);
     crew.rays = lamps.flatMap(p => p.ray);
   }
+  weldStep(dt);
   // ---- who goes next
   if ((crewTick += dt) < 1) return;
   crewTick = 0;
@@ -788,7 +1060,7 @@ function crewStep(dt) {
     e.done = true;
     const [what, arg] = e.w;
     if (what === 'change' && arg === p.at) continue;
-    if (what === 'meet' ? meetUp(p) : (send(p, what, arg), true)) {
+    if (what === 'meet' ? meetUp(p) : what === 'rest' ? sitUp(p) : (send(p, what, arg), true)) {
       crew.next = between(25, 80);
       return;
     }
@@ -798,9 +1070,12 @@ function crewStep(dt) {
     const night = limit() < 2,
       p = pickOne(free),
       what = pickOne(
-        night ? ['round', 'round', 'change', 'far'] : ['round', 'change', 'sea', 'far', 'job', 'cab', 'meet'],
+        night
+          ? ['round', 'round', 'change', 'far']
+          : ['round', 'change', 'sea', 'far', 'job', 'job', 'cab', 'meet', 'rest'],
       );
     if (what === 'meet') meetUp(p);
+    else if (what === 'rest') sitUp(p);
     else
       send(p, what, what === 'change' ? pickOne(Object.keys(crew.doors).filter(k => k !== p.at)) : undefined);
     crew.next = between(25, 80);
@@ -817,6 +1092,57 @@ const darkness = () => {
     murk = Math.max(0, env.mist - 1) * 0.16 + env.snow * 0.18 + env.rain * 0.1;
   return Math.min(1, 1 - day + murk * (1 - 0.55 * day));
 };
+
+// ----- the welding arc: a small blue light that is not quite steady, and a few sparks that drop and bounce
+function weldStep(dt) {
+  const p = val('folk') && crew.folk.find(q => q.arc && q.shown && q.grip > 0.95 && q.task?.tip),
+    a = crew.arc;
+  if (p) {
+    const t = p.life;
+    crew.glow = 0.8 + 0.12 * Math.sin(t * 31) + 0.08 * Math.sin(t * 53 + 1);
+    for (let i = 0; i < 3; i++) a[i] = p.task.tip[i] + p.task.n[i] * 0.02;
+    a[3] = (a[3] + (9 * crew.glow - a[3]) * Math.min(1, dt * 22)) * 1;
+    crew.due = (crew.due ?? 0) + dt * 34;
+    while (crew.due > 1 && crew.sparks.length < 60) {
+      crew.due--;
+      const h = Math.random() * 6.28,
+        r = Math.random() * 1.1;
+      crew.sparks.push({
+        p: a.slice(0, 3),
+        v: [
+          Math.cos(h) * r + p.task.n[0] * 0.9,
+          0.5 + Math.random() * 1.5,
+          Math.sin(h) * r + p.task.n[2] * 0.9,
+        ],
+        t: 0,
+        T: 0.35 + Math.random() * 0.75,
+      });
+    }
+  } else a[3] = a[3] < 0.02 ? 0 : a[3] * Math.exp(-dt * 16);
+  crew.sparks = crew.sparks.filter(q => {
+    q.v[1] -= 6.5 * dt;
+    q.p = V3.add(q.p, q.v, dt);
+    const g = groundAt(q.p[0], q.p[2]) + 0.01;
+    if (q.p[1] < g) {
+      q.p[1] = g;
+      q.v = [q.v[0] * 0.5, -q.v[1] * 0.3, q.v[2] * 0.5];
+    }
+    return (q.t += dt) < q.T;
+  });
+  // a low crackle, only close by
+  if (p && au && $('snd').checked && au.x.currentTime > (crew.crackle ?? 0)) {
+    crew.crackle = au.x.currentTime + 0.05 + Math.random() * 0.07;
+    const d = Math.hypot(a[0] - S.cam.x, a[1] - S.cam.y, a[2] - S.cam.z);
+    if (d < 45)
+      blip(
+        au.x.currentTime + 0.01,
+        1700 + Math.random() * 1500,
+        0.07,
+        (0.012 / (1 + (d / 6) ** 2)) * (inside(S.cam) ? 0.15 : 1),
+        1.1,
+      );
+  }
+}
 
 // ----- footprints: pressed into the same map as the ruts, and kept the same way
 function footprint(p, t, a) {
