@@ -8,7 +8,7 @@ Interaktive 3D-Szenen in reinem WebGL 2, ohne Laufzeit-Bibliotheken. Eine App, m
 node build.mjs                # baut dist/ samt Syntaxprüfung, braucht keine Pakete
 node build.mjs --serve        # zusätzlich http://localhost:8080, baut bei Änderungen neu
 npm install && npx playwright install chromium   # einmalig für den Test
-npm test                      # beide Szenen, Szenenwechsel, Einzeldatei; Bilder in tests/out/
+npm test                      # beide Szenen, Handy, Szenenwechsel, Einzeldatei; Bilder in tests/out/
 npm test -- kueste 2026-12-24T16:30Z 0 Diensttür # ein Bild: Szene, Zeit, Wettercode, Ansicht
 npm run format                # Prettier für JS, CSS, HTML
 tools/scene.sh kueste         # Geometrie aus C++ neu erzeugen (g++)
@@ -34,6 +34,8 @@ tools/scene.sh kueste --light # zusätzlich das Licht neu backen (dauert 10 bis 
 - **Keine ES-Module.** Die Dateien in `src/` werden aneinandergehängt und teilen sich einen Gültigkeitsbereich. `import` und `export` gehen nicht, Namen müssen über alle Dateien eindeutig sein, und eine neue Datei muss in `build.mjs` eingetragen werden.
 - **Dateien in `src/engine/` sind Teile einer Funktion.** `return` und `await` auf oberster Ebene sind dort Absicht.
 - **Shader sind Template-Literale.** `${SCENE…}` wird je Szene eingesetzt, Backticks sind verboten. GLSL-Zahlen brauchen einen Punkt, deshalb `toFixed()`.
+- **Shader müssen auf Handys laufen.** Jeder Fragment-Shader beginnt mit `common.glsl` oder `post-common.glsl`, denn dort steht `precision highp sampler2D`. Ohne diese Zeile lesen Handy-GPUs die Tiefe zu ungenau, und der Himmel wird schwarz. `pow()` nie mit negativer Basis aufrufen, das ergibt dort NaN. Beides fällt auf dem PC nicht auf.
+- **Es gibt zwei Fassungen.** `LITE` ist auf Handys und Tablets oder mit Qualität „Mobil“ wahr, im JavaScript wie im GLSL. Vereinfachungen für schwache Geräte immer dahinter setzen, das PC-Bild bleibt unverändert.
 - **Die Engine kennt keine einzelne Szene.** Kein `if (SCENE.id === …)`. Besonderheiten werden als Feld in `SCENES.<id>` beschrieben. Fehlt ein optionales Feld (`falls`, `rail`, `streams`, `tide`, `ground` …), muss die Engine damit umgehen können.
 - **Szenenwechsel räumt auf.** Listener und Intervalle in `src/engine/` laufen über die dort überdeckten `addEventListener` und `setInterval`, damit `quit()` sie entfernt. Nicht über `window.` umgehen.
 - **Lampen hängen an Nummern.** `scene.json` und `light.png` gehören zusammen. Nach dem Hinzufügen, Entfernen oder Verschieben von Lampen mit `--light` neu backen.
@@ -55,7 +57,7 @@ tools/scene.sh kueste --light # zusätzlich das Licht neu backen (dauert 10 bis 
 
 1. `node build.mjs` läuft durch.
 2. `npm test` meldet `no errors`.
-3. Bei sichtbaren Änderungen die Bilder in `tests/out/` ansehen, bei Tag und bei Nacht, in beiden Szenen.
+3. Bei sichtbaren Änderungen die Bilder in `tests/out/` ansehen, bei Tag und bei Nacht, in beiden Szenen, am PC und als `*-handy`.
 4. `dist/` und `tests/out/` werden nicht eingecheckt.
 
 Neue externe Dienste, Schriften oder Bibliotheken nur nach Rücksprache. Sie gehören dann auch in den Abschnitt „Dienste und Datenschutz“ der `README.md`.

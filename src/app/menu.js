@@ -35,9 +35,10 @@ const menu = v => {
   $('bscene')?.setAttribute('aria-expanded', v);
 };
 let swapping = false;
-async function swap(id) {
+// again: the same scene once more, from where the viewer stands
+async function swap(id, again = false) {
   menu(false);
-  if (swapping || SCENE.id === id) return;
+  if (swapping || (SCENE.id === id && !again)) return;
   swapping = true;
   $('vname').textContent = SCENES[id].name;
   document.body.classList.add('swap');
@@ -56,8 +57,10 @@ async function swap(id) {
     walk = fly = null;
     tgtY = null;
     vel.fill(0);
-    S.off = [];
-    S.cam = { ...Object.values(VIEWS)[0] };
+    if (!again) {
+      S.off = [];
+      S.cam = { ...Object.values(VIEWS)[0] };
+    }
     air.track = null;
     LS.set({ scene: id });
     dress();

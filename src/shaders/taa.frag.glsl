@@ -12,6 +12,7 @@ void main() {
   vec2 bz = vec2(0);
   for (int x = -1; x < 2; x++)
     for (int y = -1; y < 2; y++) {
+      if (LITE == 1 && x * y != 0) continue;
       vec2 o1 = vec2(x, y), o2 = o1 * px;
       float q = textureLod(Z, uv + o2, 0.).r;
       if (q < z) {
@@ -28,14 +29,14 @@ void main() {
       ws += w;
     }
   c /= ws;
-  m1 /= 9.;
+  m1 /= LITE == 1 ? 5. : 9.;
   vec2 u = uv + bz;
   float w = NEAR * FAR / (FAR - z * (FAR - NEAR));
   vec3 P = eye + (fw + rt * (u.x * 2. - 1.) * tn.x + up * (u.y * 2. - 1.) * tn.y) * w;
   vec4 q = Mp * vec4(P, 1);
   vec2 h = q.xy / q.w * .5 + .5 - bz;
   float mv = length((h - uv) / px);
-  vec3 sg = sqrt(max(vec3(0), m2 / 9. - m1 * m1)) * mix(1.7, 1.15, min(1., mv * 2. + c0.a));
+  vec3 sg = sqrt(max(vec3(0), m2 / (LITE == 1 ? 5. : 9.) - m1 * m1)) * mix(1.7, 1.15, min(1., mv * 2. + c0.a));
   float a = k;
   if (q.w <= 0. || h.x < 0. || h.y < 0. || h.x > 1. || h.y > 1.) a = 1.;
   vec3 b = clamp(tm(texture(B, h).rgb), m1 - sg, m1 + sg);

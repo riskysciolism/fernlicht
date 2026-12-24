@@ -163,14 +163,15 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
     b.l = p.rank = l;
   }
 }
+// each set: mesh, which parts it draws, and a finer mesh for the parts close by
 const pill = p => p[0] === 1 && !p[13] && !p[15];
 const sets = [
-  [boxV, p => p[0] === 2 && !p[15]],
-  [caps(32, 4), p => pill(p) && p[8] >= 0.8],
-  [caps(16, 2), p => pill(p) && p[8] < 0.8 && p[8] >= 0.2],
-  [caps(6, 1), p => pill(p) && p[8] < 0.2],
-  [cylV(28), p => p[0] === 1 && p[13] && !p[15]],
-].map(([v, f], si) => {
+  [boxV, p => p[0] === 2 && !p[15], bevV],
+  [LITE ? caps(16, 3) : caps(32, 4), p => pill(p) && p[8] >= 0.8, LITE && caps(32, 4)],
+  [LITE ? caps(8, 1) : caps(16, 2), p => pill(p) && p[8] < 0.8 && p[8] >= 0.2, LITE && caps(16, 2)],
+  [LITE ? caps(4, 1) : caps(6, 1), p => pill(p) && p[8] < 0.2, LITE && caps(6, 1)],
+  [LITE ? cylV(12) : cylV(28), p => p[0] === 1 && p[13] && !p[15], LITE && cylV(28)],
+].map(([v, f, close], si) => {
   const ps = prims.filter(f),
     c = ps.length,
     d = new Float32Array(c * 14),
@@ -235,8 +236,8 @@ const sets = [
   return {
     a: vao(ib, vb),
     va: vao(db, vb),
-    near: si ? null : vao(db, mesh(bevV)),
-    nn: bevV.length / 4,
+    near: close ? vao(db, mesh(close)) : null,
+    nn: close ? close.length / 4 : 0,
     m0: 0,
     db,
     d,
@@ -267,7 +268,7 @@ function cull(e) {
   seenFrom = { e: [...e], f: [...f], a: tx };
   const kx = Math.hypot(1, tx),
     ky = Math.hypot(1, ty),
-    tiny = ((ty * 2) / tg.h) * 0.3;
+    tiny = ((ty * 2) / (LITE ? Math.max(tg.h, 1200) : tg.h)) * 0.3;
   for (const q of sets) {
     const { b, d, o, bin, c } = q;
     bins.fill(0);
@@ -302,9 +303,9 @@ function cull(e) {
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, q.db);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, o, 0, q.m * 14);
-    // the list runs from near to far: its first part is drawn with broken edges, the rest as plain boxes
+    // the list runs from near to far: its first part gets the finer mesh, the rest the plain one
     if (q.near) {
-      q.m0 = fine() ? bins[21] : 0;
+      q.m0 = LITE ? bins[14] : fine() ? bins[21] : 0;
       gl.bindVertexArray(q.va);
       for (let i = 0; i < 4; i++)
         gl.vertexAttribPointer(i + 1, i < 3 ? 4 : 2, gl.FLOAT, false, 56, q.m0 * 56 + i * 16);

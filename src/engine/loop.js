@@ -212,6 +212,7 @@ function step(dt, now) {
   if (tgtY === null) $('dep').value = c.y;
   return calm || !run ? [0, 0] : [Math.sin(time * 0.31) * 0.12, Math.sin(time * 0.43) * 0.09];
 }
+const least = LITE ? 0.5 : 0.65; // smallest share of the full resolution
 function frame(now) {
   if (dead) return;
   const rest =
@@ -224,7 +225,7 @@ function frame(now) {
     tgtY === null &&
     Math.hypot(...vel) < 0.02 &&
     !'wasdqe'.split('').some(k => keys[k]);
-  if (rest && now - last < 30) return requestAnimationFrame(frame);
+  if (now - last < (rest ? 30 : LITE ? 14 : 0)) return requestAnimationFrame(frame);
   const raw = (now - last) / 1000;
   last = now;
   const dt = Math.min(0.05, raw);
@@ -236,14 +237,14 @@ function frame(now) {
   // drop or raise the resolution to hold a smooth frame rate
   if (rest) {
     if (raw > 0.055 && raw < 0.5 && ++cnt > 40) {
-      ((topS = scale * 0.95), (scale = Math.max(0.65, scale * 0.87)));
+      ((topS = scale * 0.95), (scale = Math.max(least, scale * 0.87)));
       cnt = 0;
     }
   } else if (raw < 0.5) {
     acc += raw;
     if (++cnt === 40) {
       const a = acc / 40;
-      if (a > 0.03 && scale > 0.65) ((topS = scale * 0.95), (scale = Math.max(0.65, scale * 0.87)));
+      if (a > 0.03 && scale > least) ((topS = scale * 0.95), (scale = Math.max(least, scale * 0.87)));
       else if (a < 0.0175 && scale < topS) scale = Math.min(topS, scale * 1.06);
       acc = cnt = 0;
     }
@@ -263,6 +264,7 @@ cv.classList.add('go');
 $('load').hidden = true;
 if (location.hash.startsWith('#test')) {
   window.T = {
+    LITE,
     drift,
     cloudStep,
     swap,

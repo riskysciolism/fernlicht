@@ -31,7 +31,7 @@ void main() {
   bool so = sunC.r > .001;
   float tr = 1.;
   vec3 c = vec3(0);
-  const int K = 15;
+  const int K = LITE == 1 ? 9 : 15;
   float pr = 0.;
   for (int i = 0; i < K; i++) {
     float a = (float(i) + j) / float(K);
@@ -59,7 +59,7 @@ void main() {
     } else if (eye.y < cl.x || eye.y > cl.y)
       tb = 0.;
     if (tb > ta) {
-      const int M = 18;
+      const int M = LITE == 1 ? 10 : 18;
       float tc = 1., sw = 0., st2 = 0.;
       vec3 cc = vec3(0);
       vec3 ld = normalize(sunD + vec3(0, .55, 0));
@@ -70,11 +70,15 @@ void main() {
         a1 = a1 * mix(.45, 1., a1);
         float dt = (a1 - a0) * L, t = ta + (a0 + (a1 - a0) * fract(j + float(i) * .618)) * L;
         vec3 p = eye + d * t;
-        float q = puff(p, true);
+        float q = puff(p, LITE == 0);
         if (q <= 0. || indoor(p) > .5) continue;
         q *= smoothstep(3., .16 / cl.z, t);
         // a second look towards the light tells the bright rim from the grey belly
+#if LITE
+        float li = mix(.35, .95, (p.y - cl.x) / (cl.y - cl.x)), e = 1. - exp(-q * dt);
+#else
         float s2 = puff(p + ld * .045 / cl.z, false), li = exp(-s2 * .075 / cl.z), e = 1. - exp(-q * dt);
+#endif
         vec3 f = fluence(p);
         vec3 x = f * ${(SCENE.sky.fog*1.12).toFixed(4)} * mix(.50, 1.10, li);
         if (so) x += sunC * sun(p) * (.016 + .045 * min(sph, 1.6)) * li;

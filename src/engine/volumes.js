@@ -55,7 +55,7 @@ vol.forEach((d, i) => {
     gl.texParameterf(
       gl.TEXTURE_2D,
       an.TEXTURE_MAX_ANISOTROPY_EXT,
-      Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)),
+      Math.min(LITE ? 2 : 8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)),
     );
 }
 // ----- tileable fractal noise, stretched to a full 0..1 range per channel
@@ -103,7 +103,7 @@ vol.forEach((d, i) => {
     gl.texParameterf(
       gl.TEXTURE_2D,
       an.TEXTURE_MAX_ANISOTROPY_EXT,
-      Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)),
+      Math.min(LITE ? 2 : 8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)),
     );
 }
 // ----- a cube of tileable noise for the clouds

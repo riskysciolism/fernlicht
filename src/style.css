@@ -637,3 +637,52 @@ body.glass canvas {
     display: none;
   }
 }
+/* phones and tablets: one row of views to swipe through, controls clear of the clock, the panel as a sheet */
+@media (hover: none) and (pointer: coarse) {
+  #top {
+    flex-wrap: nowrap;
+    max-width: calc(100% - 128px);
+    overflow-x: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    touch-action: pan-x;
+    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  }
+  #top::-webkit-scrollbar {
+    display: none;
+  }
+  #top button {
+    flex: none;
+    white-space: nowrap;
+    min-height: 48px;
+  }
+  #open {
+    min-height: 48px;
+  }
+  /* the arrows already go up and down */
+  #deep {
+    display: none;
+  }
+  #pan {
+    overscroll-behavior: contain;
+  }
+}
+@media (hover: none) and (pointer: coarse) and (orientation: portrait) {
+  #pad {
+    bottom: 128px;
+  }
+  #pan {
+    top: auto;
+    bottom: 12px;
+    max-height: 58%;
+  }
+}
+@media (hover: none) and (pointer: coarse) and (max-height: 500px) {
+  #clock time {
+    font-size: 84px;
+  }
+  #menu {
+    max-height: calc(100% - 84px);
+    overflow-y: auto;
+  }
+}

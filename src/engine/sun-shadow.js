@@ -1,5 +1,5 @@
 // ----- sun shadows: the building never moves, so the map is redrawn only when the sun does
-const SZ = matchMedia('(pointer:coarse)').matches ? 2048 : 3072,
+const SZ = LITE ? 1536 : matchMedia('(pointer:coarse)').matches ? 2048 : 3072,
   sunMap = (() => {
     const f = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, f);
@@ -24,7 +24,7 @@ let Ms = new Float32Array(16),
 Ms[15] = 1;
 function shadow() {
   const z = env.sd;
-  if (env.sc[0] < 0.001 || (sOld && dot(z, sOld) > 0.9999995)) return;
+  if (env.sc[0] < 0.001 || (sOld && dot(z, sOld) > (LITE ? 0.99999 : 0.9999995))) return;
   sOld = [...z];
   const l = Math.hypot(z[0], z[2]) || 1,
     x = [z[2] / l, 0, -z[0] / l],

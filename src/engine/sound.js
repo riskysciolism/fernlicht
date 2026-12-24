@@ -139,14 +139,6 @@ function hear() {
   $('sharp').oninput = () => LS.set({ sharp: +$('sharp').value });
 }
 {
-  const q = LS.get().qual;
-  if (q) $('qual').value = q;
-  $('qual').onchange = () => {
-    LS.set({ qual: $('qual').value });
-    redo?.();
-  };
-}
-{
   const v = LS.get().vol;
   if (v != null) $('vol').value = v;
   $('vol').oninput = () => {

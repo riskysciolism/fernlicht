@@ -10,7 +10,7 @@ out vec4 o;
 // what the wet floor mirrors: follow the ray through the previous frame
 vec4 mirror(vec3 p, vec3 r, float j) {
   float t = .30 + .10 * j, st = .42;
-  for (int i = 0; i < 26; i++) {
+  for (int i = 0; i < (LITE == 1 ? 13 : 26); i++) {
     vec3 q = p + r * t;
     vec4 c = Mp * vec4(q, 1);
     if (c.w < .2) break;
@@ -21,12 +21,12 @@ vec4 mirror(vec3 p, vec3 r, float j) {
       vec2 e = smoothstep(vec2(0), vec2(.10), uv) * smoothstep(vec2(1), vec2(.90), uv);
       vec2 b = vec2(.0012, .0022) * min(5., 1. + t * .25);
       vec3 s = vec3(0);
-      for (int k = 0; k < 4; k++)
+      for (int k = 0; k < (LITE == 1 ? 1 : 4); k++)
         s += min(textureLod(Q0, uv + b * (vec2(k & 1, k >> 1) * 2. - 1.), 0.).rgb, vec3(14));
-      return vec4(s * .25, e.x * e.y);
+      return vec4(s * (LITE == 1 ? 1. : .25), e.x * e.y);
     }
     t += st;
-    st *= 1.17;
+    st *= LITE == 1 ? 1.42 : 1.17;
   }
   return vec4(0);
 }
@@ -50,7 +50,7 @@ float sunSoft(vec3 p) {
   float ds0 = length(p - eye),
         a = 6.283 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584))) + fr * .618), s = 0.,
         k = .0006 + .011 * soft;
-  int cn = ds0 > 45. ? 2 : 5;
+  int cn = LITE == 1 ? 1 : ds0 > 45. ? 2 : 5;
   for (int i = 0; i < cn; i++) {
     float r = sqrt((float(i) + .5) / float(cn)) * k, t = a + float(i) * 2.39996;
     s += texture(SM, vec3(q.xy + r * vec2(cos(t), sin(t)), q.z - .0004 - r * .18));
@@ -144,7 +144,8 @@ void main() {
     al = mix(grd, snow, sn);
     // the wrack line: weed and splinters the last high tide left behind
     {
-      float wl = exp(-pow((h - .46 - (a.g - .5) * .28) / .085, 2.)),
+      float wq = (h - .46 - (a.g - .5) * .28) / .085;  // no pow(): undefined for negative numbers
+      float wl = exp(-wq * wq),
             k2 = texture(N, P.xz * vec2(.62, .21)).g * .55 + c.r * .45;
       al = mix(al, vec3(.030, .028, .018), wl * smoothstep(.50, .62, k2) * .9);
       sn *= 1. - wl * smoothstep(.50, .62, k2);

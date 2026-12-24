@@ -1,4 +1,6 @@
 let SCENE = SCENES.schacht;
+// true while the light version for phones runs; main() decides, shaders see it as LITE
+let LITE = false;
 function shaders() {
   const vec = (a, b = a => a) => 'vec3(' + [a[0], a[2], a[1]].map(v => b(v).toFixed(3)) + ')';
   // world position -> place in the baked light volume, either warped (asinh per axis) or linear

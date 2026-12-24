@@ -25,11 +25,14 @@ function target(w, h, depth, fmt = gl.RGBA16F) {
   }
   return { f, t, z, w, h };
 }
-const CAP = { auto: 1.5, low: 0.8, high: 1.5, ultra: 2 };
+const CAP = { auto: LITE ? 1.1 : 1.5, mobile: 1.1, low: 0.8, high: 1.5, ultra: 2 },
+  adaptive = () => LITE || $('qual').value === 'auto',
+  // the light version works out haze and glow at half the usual size
+  down = LITE ? 1 : 0;
 let topS = 1;
 function resize() {
   const Q = $('qual').value,
-    r = Math.min(devicePixelRatio || 1, CAP[Q]) * (Q === 'auto' ? scale : 1),
+    r = Math.min(devicePixelRatio || 1, CAP[Q]) * (adaptive() ? scale : 1),
     w = Math.max(2, (cv.clientWidth * r) | 0),
     h = Math.max(2, (cv.clientHeight * r) | 0);
   if (tg && tg.w === w && tg.h === h) return;
@@ -41,7 +44,7 @@ function resize() {
     }
   cv.width = w;
   cv.height = h;
-  const d = [1, 2, 3, 4, 5, 6].map(i => [Math.max(2, w >> i), Math.max(2, h >> i)]);
+  const d = [1, 2, 3, 4, 5, 6].map(i => [Math.max(2, w >> (i + down)), Math.max(2, h >> (i + down))]);
   tg = {
     w,
     h,
@@ -50,7 +53,7 @@ function resize() {
     res: [target(w, h, true), target(w, h, true)],
     his: [target(w, h), target(w, h)],
     fog: target(...d[0]),
-    ao: target(...d[0], false, gl.R8),
+    ao: LITE ? target(2, 2, false, gl.R8) : target(...d[0], false, gl.R8),
     mix: target(w, h),
     dn: d.map(q => target(...q)),
     up: d.slice(0, 5).map(q => target(...q)),

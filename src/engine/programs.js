@@ -58,7 +58,8 @@
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
 }
-// ----- programs
+// ----- programs: all are handed to the driver at once and only then waited for, so it can build them side by side
+const building = [];
 const prog = (v, f) => {
   const p = gl.createProgram();
   for (const [t, s] of [
@@ -68,13 +69,22 @@ const prog = (v, f) => {
     const h = gl.createShader(t);
     gl.shaderSource(h, s);
     gl.compileShader(h);
-    if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(h));
     gl.attachShader(p, h);
   }
   gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
-  const u = {},
-    n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  const P = { p, u: {} };
+  building.push(P);
+  return P;
+};
+const finish = ({ p, u }) => {
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS))
+    throw Error(
+      gl
+        .getAttachedShaders(p)
+        .map(h => gl.getShaderInfoLog(h))
+        .join('\n') || gl.getProgramInfoLog(p),
+    );
+  const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   gl.useProgram(p);
   for (let i = 0; i < n; i++) {
     const a = gl.getActiveUniform(p, i);
@@ -97,21 +107,20 @@ const prog = (v, f) => {
     CN: 15,
   }))
     if (u[k]) gl.uniform1i(u[k], s);
-  return { p, u };
 };
 const G = s => COMMON + s;
 const PP = prog(G(VS_P), G(FS_P)),
-  PW = prog(G(VS_W), G(FS_W)),
-  PS = prog(G(VS_S), G(FS_S)),
+  PW = SCENE.falls && prog(G(VS_W), G(FS_W)),
+  PS = SCENE.falls && prog(G(VS_S), G(FS_S)),
   PR = prog(G(VS_R), G(FS_R)),
   PJ = prog(G(VS_J), G(FS_J)),
   PL = prog(VS_Q, G(FS_L)),
   PE = prog(G(VS_E), G(FS_E)),
-  PV = prog(G(VS_V), G(FS_V)),
+  PV = SCENE.steam && prog(G(VS_V), G(FS_V)),
   PZ = prog(G(VS_P), G('out vec4 o;void main(){o=vec4(1);}')),
   PF = prog(VS_Q, G(FS_F)),
   PK = prog(VS_Q, G(FS_K)),
-  PA = prog(VS_Q, G(FS_A)),
+  PA = !LITE && prog(VS_Q, G(FS_A)),
   PX = prog(VS_Q, FS_X),
   PC = prog(VS_Q, FS_C),
   PD = prog(VS_Q, FS_D),
@@ -120,3 +129,11 @@ const PP = prog(G(VS_P), G(FS_P)),
   PG = SCENE.ground && prog(G(VS_G), G(FS_G)),
   PB = SCENE.ground && prog(G(VS_B), G(FS_B)),
   PY = SCENE.streams && prog(G(VS_Y), G(FS_Y));
+{
+  const ext = gl.getExtension('KHR_parallel_shader_compile');
+  while (ext && !building.every(P => gl.getProgramParameter(P.p, ext.COMPLETION_STATUS_KHR))) {
+    await new Promise(r => setTimeout(r, 15));
+    if (dead) return;
+  }
+  building.forEach(finish);
+}

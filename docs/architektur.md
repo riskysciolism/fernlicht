@@ -22,13 +22,24 @@ async function main() { engine/* }  einmal je Szene
 `step(dt, now)` in `engine/loop.js` führt Zeit, Wetter, Kamera und Bewegung weiter. `draw()` in `engine/draw.js` zeichnet:
 
 1. Sonnenschatten, nur wenn sich die Sonne bewegt hat (`sun-shadow.js`)
-2. Himmel, Geometrie, Boden, Meer, Wasser, Schiffe, Funken, Lichthöfe und Dampf in ein HDR-Ziel mit Tiefe
+2. Geometrie, Boden, Meer, Schiffe, dann der Himmel nur dort, wo noch frei ist, danach Wasser, Funken, Lichthöfe und Dampf in ein HDR-Ziel mit Tiefe
 3. Umgebungsverdeckung, Nebel und Wolken in halber Auflösung, dann tiefenbewusst zusammengesetzt
 4. zeitliche Kantenglättung (TAA)
 5. Regen und Schnee, bewusst nach der Glättung, damit sie scharf bleiben
 6. Überstrahlen, Belichtung und Tonwerte
 
 Spiegelungen auf nassen Flächen folgen dem Strahl durch das vorige Bild. Bleibt die Bildrate zu niedrig, senkt `loop.js` die Auflösung.
+
+## Leichte Fassung für Handys
+
+`app/quality.js` entscheidet: Bei „Automatisch“ bekommen Geräte ohne Maus die leichte Fassung (`LITE`), „Mobil“ erzwingt sie, die übrigen Stufen schalten sie ab. Der Wechsel baut die Szene neu auf, weil Shader und Netze verschieden sind. Die leichte Fassung
+
+- rechnet mit weniger Pixeln und passt sie weiter nach unten an,
+- berechnet Nebel, Wolken und Überstrahlen in einem Viertel statt der Hälfte der Auflösung und mit weniger Schritten,
+- lässt die Umgebungsverdeckung weg und verkürzt Spiegelungen und Schattenkanten,
+- nimmt für entfernte Rundteile gröbere Netze (`sets` in `geometry.js`), dazu ein gröberes Bodenraster und weniger Büsche.
+
+Fertig übersetzte Shader kann eine Webseite nicht selbst speichern, das übernimmt gegebenenfalls der Browser. `programs.js` übergibt deshalb alle Shader auf einmal, damit der Treiber sie gleichzeitig übersetzen kann.
 
 ## Licht
 

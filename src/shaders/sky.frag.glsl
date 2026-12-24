@@ -50,8 +50,9 @@ void main() {
              (1. - cov);
   ni *= 1. - .96 * cov;
   if (ni > .002) {
+    float bq = dot(d, normalize(vec3(.62, .35, -.70))) * 3.2;  // no pow(): undefined for negative numbers
     float band =
-        exp(-pow(dot(d, normalize(vec3(.62, .35, -.70))) * 3.2, 2.)) * texture(N, d.xy * .35 + d.z * .2).g;
+        exp(-bq * bq) * texture(N, d.xy * .35 + d.z * .2).g;
     vec3 st = vec3(.85, .93, 1.05) * (stars(d, 22., .16) * 2.2 + stars(d, 58., .13) * .9 +
                                       stars(d.zxy, 120., .05 + .45 * band) * .45);
     col += ni * (st * smoothstep(-.02, .12, d.y) * 2.3 + vec3(.010, .019, .028) +

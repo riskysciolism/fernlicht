@@ -51,9 +51,16 @@ const FLIGHTS = {
   ].map(plane => ({ ...plane, alt_baro: 31000, gs: 430, track: 120, baro_rate: 0, seen_pos: 1 })),
 };
 
-async function open(url) {
+const PHONE = {
+  viewport: { width: 412, height: 780 },
+  deviceScaleFactor: 2.6,
+  isMobile: true,
+  hasTouch: true,
+};
+
+async function open(url, device = { viewport: { width: 1100, height: 620 } }) {
   const context = await browser.newContext({
-    viewport: { width: 1100, height: 620 },
+    ...device,
     timezoneId: 'Europe/Berlin',
     geolocation: { latitude: 52.52, longitude: 13.41 },
     permissions: url.startsWith('http') ? ['geolocation'] : [],
@@ -119,6 +126,14 @@ try {
       await page.context().close();
     }
 
+    // phones get the light version by themselves
+    for (const id of ['schacht', 'kueste']) {
+      const phone = await open(`${SITE}#test&szene=${id}`, PHONE);
+      if (!(await phone.evaluate(() => window.T.LITE))) errors.push(`${id}: no light version on a phone`);
+      await picture(phone, `${id}-handy`, { time: '2026-12-24T11:00Z', weather: '0' });
+      await phone.context().close();
+    }
+
     // changing the scene while the page runs
     const live = await open(`${SITE}#szene=schacht`);
     await live.locator('#menu button', { hasText: 'Küste' }).evaluate(button => button.click());
@@ -128,6 +143,20 @@ try {
       { timeout: 120_000 },
     );
     await live.waitForTimeout(3000);
+
+    // changing the quality rebuilds the scene and leaves the viewer in place
+    await live.evaluate(() => {
+      const quality = document.getElementById('qual');
+      quality.value = 'mobile';
+      quality.dispatchEvent(new Event('change'));
+    });
+    await live.waitForFunction(() => document.body.classList.contains('swap'));
+    await live.waitForFunction(
+      () => !document.body.classList.contains('swap') && document.querySelector('canvas.go'),
+      null,
+      { timeout: 120_000 },
+    );
+    await live.waitForTimeout(2000);
     await live.context().close();
 
     // the single file, opened from disk

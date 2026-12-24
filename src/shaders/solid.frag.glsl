@@ -11,7 +11,7 @@ out vec4 o;
 // what the wet floor mirrors: follow the ray through the previous frame
 vec4 mirror(vec3 p, vec3 r, float j) {
   float t = .30 + .10 * j, st = .42;
-  for (int i = 0; i < 26; i++) {
+  for (int i = 0; i < (LITE == 1 ? 13 : 26); i++) {
     vec3 q = p + r * t;
     vec4 c = Mp * vec4(q, 1);
     if (c.w < .2) break;
@@ -22,12 +22,12 @@ vec4 mirror(vec3 p, vec3 r, float j) {
       vec2 e = smoothstep(vec2(0), vec2(.10), uv) * smoothstep(vec2(1), vec2(.90), uv);
       vec2 b = vec2(.0012, .0022) * min(5., 1. + t * .25);
       vec3 s = vec3(0);
-      for (int k = 0; k < 4; k++)
+      for (int k = 0; k < (LITE == 1 ? 1 : 4); k++)
         s += min(textureLod(Q0, uv + b * (vec2(k & 1, k >> 1) * 2. - 1.), 0.).rgb, vec3(14));
-      return vec4(s * .25, e.x * e.y);
+      return vec4(s * (LITE == 1 ? 1. : .25), e.x * e.y);
     }
     t += st;
-    st *= 1.17;
+    st *= LITE == 1 ? 1.42 : 1.17;
   }
   return vec4(0);
 }
@@ -51,7 +51,7 @@ float sunSoft(vec3 p) {
   float ds0 = length(p - eye),
         a = 6.283 * fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584))) + fr * .618), s = 0.,
         k = .0006 + .011 * soft;
-  int cn = ds0 > 45. ? 2 : 5;
+  int cn = LITE == 1 ? 1 : ds0 > 45. ? 2 : 5;
   for (int i = 0; i < cn; i++) {
     float r = sqrt((float(i) + .5) / float(cn)) * k, t = a + float(i) * 2.39996;
     s += texture(SM, vec3(q.xy + r * vec2(cos(t), sin(t)), q.z - .0004 - r * .18));
@@ -95,7 +95,7 @@ void main() {
     k *= smoothstep(.05, .09, e);
     if (wd > 1.6 && gr(u + .35, .85) < .05) k *= .06;
     float on = ship > .5 ? 1. : vc.a * mix(uLight.x, .14, uLight.z);
-    float fre = .04 + .8 * pow(1. - dn, 4.);
+    float fre = .04 + .8 * pow(max(0., 1. - dn), 4.);
     o = vec4(vc.rgb * vec3(.95, .50, .32) * k * on + fluence(P + n * 2.) * fre * .03, ship * 1.6);
     return;
   }
@@ -160,8 +160,8 @@ void main() {
     n = normalize(n + (B0 * nn.x + B1 * nn.y) * big);
     float tone = mix(1., g1.b * 2., .85 * big) * mix(1., g2.b * 2., .6);
     al *= tone;
-    if (ds < 34.) {
-      float nf = 1. - ds / 34.;
+    if (ds < (LITE == 1 ? 16. : 34.)) {
+      float nf = 1. - ds / (LITE == 1 ? 16. : 34.);
       vec2 q = s * .55;
       vec2 e = texture(N, q).r - vec2(texture(N, q + vec2(.006, 0)).r, texture(N, q + vec2(0, .006)).r);
       vec2 q2 = s * .17;
@@ -169,7 +169,7 @@ void main() {
       n = normalize(n + (B0 * e.x + B1 * e.y) * 1.15 * nf);
       al *= 1. + (texture(N, s * .83).b - .5) * .7 * nf;
     }
-    \n float f = texture(N, s * .012 + .2).r, st = texture(N, vec2(s.x * .045, s.y * .0032 + .3)).g,
+    float f = texture(N, s * .012 + .2).r, st = texture(N, vec2(s.x * .045, s.y * .0032 + .3)).g,
              st2 = texture(N, vec2(s.x * .16, s.y * .008)).r, fi = texture(N, s * .11).b;
     bool side = abs(Nn.y) < .75;
     al *= .55 + .9 * f;
@@ -232,7 +232,7 @@ void main() {
     float wr = smoothstep(.36, .52, texture(N, s * .09).r * .6 + texture(N, s * .31).g * .4);
     al = mix(al, pa.rgb * .62, pa.a * wr);
   }
-  \nif(ship < .5) special(P, Nn, flow, al, wet);
+  if (ship < .5) special(P, Nn, flow, al, wet);
   float ins = indoor(P);
   vec3 u = uvw(P + Nn * mix(1.5, 1.05, ins));
   vec4 a = texture(L1, u), b = texture(L2, u);
@@ -259,7 +259,7 @@ void main() {
     al *= 1. - .55 * pud;
     n = normalize(mix(n, Nn, max(pud * .97, film * .55)));
     sh = mix(sh, mix(60., 260., pud), film);
-    if (pud > .02 && ds < 60.) {
+    if (pud > .02 && ds < (LITE == 1 ? 30. : 60.)) {
       vec2 w = (texture(N, P.xz * .21 + T * .035).rg - texture(N, P.xz * .17 - T * .03 + .5).rg) * .05 *
                (.3 + spray);
       if (rain > .03 && ds < 38.) w += rings(P.xz) * .22 * min(1., rain * 1.6);
@@ -310,7 +310,7 @@ void main() {
     float mir = max(pud, film * .35);
     if (m == 5) mir = 1.;
     vec3 env0 = fluence(P + Rf * 7.) * .05;
-    if (ssr > .5 && mir > .05 && Nn.y > .5 && ds < 150.) {
+    if (ssr > .5 && mir > .05 && Nn.y > .5 && ds < (LITE == 1 ? 60. : 150.)) {
       vec4 h = mirror(P + Nn * .05, Rf,
                       fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584))) + fr * .618));
       env0 = mix(env0, h.rgb, h.a);

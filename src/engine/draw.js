@@ -119,17 +119,6 @@ function draw(sway) {
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST);
   gl.disable(gl.BLEND);
-  gl.disable(gl.DEPTH_TEST);
-  gl.useProgram(PK.p);
-  com(PK.u);
-  gl.uniform3fv(PK.u.rt, r);
-  gl.uniform3fv(PK.u.up, u);
-  gl.uniform3fv(PK.u.fw, fr);
-  gl.uniform2f(PK.u.tn, tx, ty);
-  gl.uniform1f(PK.u.px, (2 * ty) / tg.h);
-  gl.bindVertexArray(nil);
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
-  gl.enable(gl.DEPTH_TEST);
   gl.useProgram(PP.p);
   com(PP.u);
   bind(10, old.t);
@@ -150,7 +139,21 @@ function draw(sway) {
     gl.drawArraysInstanced(gl.TRIANGLES, 0, s.n, s.m - s.m0);
   }
   landDraw && landDraw(com, old, Mp, 'ground');
+  // the sky comes last and at the very back: only pixels nothing else has covered are worked out
+  gl.depthFunc(gl.LEQUAL);
+  gl.depthRange(1, 1);
   gl.depthMask(false);
+  gl.useProgram(PK.p);
+  com(PK.u);
+  gl.uniform3fv(PK.u.rt, r);
+  gl.uniform3fv(PK.u.up, u);
+  gl.uniform3fv(PK.u.fw, fr);
+  gl.uniform2f(PK.u.tn, tx, ty);
+  gl.uniform1f(PK.u.px, (2 * ty) / tg.h);
+  gl.bindVertexArray(nil);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.depthFunc(gl.LESS);
+  gl.depthRange(0, 1);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   if (PY) {
@@ -184,7 +187,7 @@ function draw(sway) {
       gl.uniform1f(PS.u.rim, rim);
       gl.uniform1f(PS.u.px, tg.h / ty / 2);
       gl.bindVertexArray(drops.a);
-      gl.drawArrays(gl.POINTS, 0, dn);
+      gl.drawArrays(gl.POINTS, 0, LITE ? dn >> 1 : dn);
     }
   }
   {
@@ -219,7 +222,7 @@ function draw(sway) {
   bind(10, null);
   gl.bindVertexArray(nil);
   bind(4, now0.z);
-  if ($('qual').value !== 'low')
+  if (PA && fine())
     quad(PA, tg.ao, U => {
       com(U);
       gl.uniform2f(U.tn, tx, ty);
@@ -251,7 +254,7 @@ function draw(sway) {
     bind(5, tg.fog.t);
     bind(6, tg.ao.t);
     gl.uniform2f(U.px, 1 / tg.fog.w, 1 / tg.fog.h);
-    gl.uniform1f(U.k, $('qual').value === 'low' ? 0 : 0.9);
+    gl.uniform1f(U.k, PA && fine() ? 0.9 : 0);
   });
   quad(PX, hNew, U => {
     bind(5, hOld.t);
@@ -295,7 +298,7 @@ function draw(sway) {
       gl.TRIANGLES,
       0,
       6,
-      (veil.n * Math.min(1, 0.25 + 0.75 * (sn ? env.snow : env.rain))) | 0,
+      (veil.n * (LITE ? 0.5 : 1) * Math.min(1, 0.25 + 0.75 * (sn ? env.snow : env.rain))) | 0,
     );
     gl.disable(gl.BLEND);
     gl.bindVertexArray(nil);
@@ -304,7 +307,8 @@ function draw(sway) {
   tg.dn.forEach((d, i) => {
     quad(PD, d, U => {
       bind(4, src.t);
-      gl.uniform2f(U.px, 0.5 / src.w, 0.5 / src.h);
+      const e = i ? 0.5 : 0.5 + down * 0.5;
+      gl.uniform2f(U.px, e / src.w, e / src.h);
       gl.uniform1f(U.k, i ? 0 : 2.2);
     });
     src = d;

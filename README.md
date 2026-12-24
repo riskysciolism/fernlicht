@@ -14,10 +14,13 @@ Interaktive 3D-Szenen im Browser, gemacht, um sie beim Arbeiten im Hintergrund l
 | W A S D, Q und E, Umschalt | fliegen, ab und auf, schneller |
 | Klick auf Lampe oder Fenster | aus- und einschalten |
 | Rechtsklick, auf dem Touchscreen lange drücken | Fernglas mit Flugdaten, N springt zum nächsten Schiff |
+| Zwei Finger auf- oder zuziehen | vor und zurück |
 | F | Raumschiff von Hand starten |
 | H | Bedienung ausblenden |
 
 Mit `#szene=kueste` oder `#szene=schacht` an der Adresse öffnet sich direkt eine bestimmte Szene.
+
+Handys und Tablets bekommen automatisch eine leichtere Fassung. Unter „Steuerung → Qualität“ lässt sie sich mit „Mobil“ auch auf schwachen Rechnern einschalten oder mit „Hoch“ auf einem starken Tablet abschalten.
 
 ## Lokal starten
 

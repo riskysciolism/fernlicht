@@ -1,3 +1,4 @@
+LITE = wantsLite();
 // everything this scene hooks into the page is undone by quit()
 const leash = new AbortController(),
   ticks = [],

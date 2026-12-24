@@ -31,7 +31,7 @@ if (SCENE.ground) {
     },
     X = ax(SCENE.ground.gx),
     Z = ax(SCENE.ground.gz),
-    m = SCENE.ground.n,
+    m = LITE ? SCENE.ground.n >> 1 : SCENE.ground.n,
     v = new Float32Array((m + 1) ** 2 * 2),
     ix = new Uint32Array(m * m * 6);
   for (let j = 0, o = 0; j <= m; j++)
@@ -189,7 +189,7 @@ if (SCENE.ground) {
         gl.texParameterf(
           gl.TEXTURE_2D,
           an.TEXTURE_MAX_ANISOTROPY_EXT,
-          Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)),
+          Math.min(LITE ? 2 : 8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)),
         );
       gl.activeTexture(gl.TEXTURE0);
       return { o: [X0, Z0], s: [X1 - X0, Z1 - Z0] };
@@ -210,7 +210,7 @@ if (SCENE.ground) {
     const s = (0.5 + 0.8 * rnd()) * (0.5 + 1.9 * e);
     b.push(x, y, z, s, b.length * 0.13, rnd());
   }
-  const nb = b.length / 6,
+  const nb = LITE ? (b.length / 15) | 0 : b.length / 6,
     bv = gl.createVertexArray();
   gl.bindVertexArray(bv);
   buf(new Float32Array(b));

@@ -7,12 +7,14 @@ void main() {
   float d = lz(uv), ws = 0., ao = 0.;
   vec4 f = vec4(0);
   vec2 g = floor(uv / px - .5);
-  for (int x = -1; x < 3; x++)
-    for (int y = -1; y < 3; y++) {
+  for (int x = LITE - 1; x < 3 - LITE; x++)
+    for (int y = LITE - 1; y < 3 - LITE; y++) {
       vec2 q = (g + vec2(x, y) + .5) * px, e = q / px - uv / px;
       float w = max(0., 1.9 - length(e)) * (1. / (1. + pow(abs(lz(q) - d) / (d * .02 + .12), 2.)) + .0004);
       f += textureLod(B, q, 0.) * w;
+#if !LITE
       ao += textureLod(C, q, 0.).r * w;
+#endif
       ws += w;
     }
   f /= ws;
