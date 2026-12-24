@@ -20,17 +20,32 @@ const env = {
   tint: [0.47, 0.76, 0.84],
   alt: 20,
 };
+// everything the visitor sets, under one key; lives in memory only where the browser refuses to store
 const LS = {
+  mem: {},
+  kept: true,
   get() {
     try {
-      return JSON.parse(localStorage.getItem('kaskade')) || {};
+      return (LS.kept && JSON.parse(localStorage.getItem('kaskade'))) || LS.mem;
     } catch {
-      return {};
+      return LS.mem;
     }
   },
+  // true if it was really written
   set(o) {
+    LS.mem = { ...LS.get(), ...o };
     try {
-      localStorage.setItem('kaskade', JSON.stringify({ ...LS.get(), ...o }));
+      localStorage.setItem('kaskade', JSON.stringify(LS.mem));
+      LS.kept = true;
+    } catch {
+      LS.kept = false;
+    }
+    return LS.kept;
+  },
+  clear() {
+    LS.mem = {};
+    try {
+      localStorage.removeItem('kaskade');
     } catch {}
   },
 };

@@ -27,7 +27,17 @@ const DIST = join(ROOT, 'dist');
 const SCENES = ['schacht', 'kueste'];
 
 // Lives as long as the page.
-const APP = ['setup', 'clock-weather', 'flights', 'tide', 'menu', 'quality'];
+const APP = [
+  'setup',
+  'icons',
+  'clock-weather',
+  'settings',
+  'flights',
+  'tide',
+  'quality',
+  'menu',
+  'positions',
+];
 
 // Body of main(): runs again for every scene, on a fresh canvas.
 const ENGINE = [

@@ -8,7 +8,7 @@ Interaktive 3D-Szenen in reinem WebGL 2, ohne Laufzeit-Bibliotheken. Eine App, m
 node build.mjs                # baut dist/ samt Syntaxprüfung, braucht keine Pakete
 node build.mjs --serve        # zusätzlich http://localhost:8080, baut bei Änderungen neu
 npm install && npx playwright install chromium   # einmalig für den Test
-npm test                      # beide Szenen, Handy, Szenenwechsel, Einzeldatei; Bilder in tests/out/
+npm test                      # beide Szenen, Handy, Menü, Szenenwechsel, Einzeldatei; Bilder in tests/out/
 npm test -- kueste 2026-12-24T16:30Z 0 Diensttür # ein Bild: Szene, Zeit, Wettercode, Ansicht
 npm run format                # Prettier für JS, CSS, HTML
 tools/scene.sh kueste         # Geometrie aus C++ neu erzeugen (g++)
@@ -37,6 +37,8 @@ tools/scene.sh kueste --light # zusätzlich das Licht neu backen (dauert 10 bis 
 - **Shader müssen auf Handys laufen.** Jeder Fragment-Shader beginnt mit `common.glsl` oder `post-common.glsl`, denn dort steht `precision highp sampler2D`. Ohne diese Zeile lesen Handy-GPUs die Tiefe zu ungenau, und der Himmel wird schwarz. `pow()` nie mit negativer Basis aufrufen, das ergibt dort NaN. Beides fällt auf dem PC nicht auf.
 - **Es gibt zwei Fassungen.** `LITE` ist auf Handys und Tablets oder mit Qualität „Mobil“ wahr, im JavaScript wie im GLSL. Vereinfachungen für schwache Geräte immer dahinter setzen, das PC-Bild bleibt unverändert.
 - **Die Engine kennt keine einzelne Szene.** Kein `if (SCENE.id === …)`. Besonderheiten werden als Feld in `SCENES.<id>` beschrieben. Fehlt ein optionales Feld (`falls`, `rail`, `streams`, `tide`, `ground` …), muss die Engine damit umgehen können.
+- **Regler werden zentral gespeichert.** Ein neuer Regler in der Steuerung gehört in `CONTROLS` in `app/settings.js`. Sein Startwert im HTML ist der Standard, auf den das Zurücksetzen führt. Alles andere, was sich der Browser merken soll, läuft über `LS`.
+- **Symbole brauchen Text.** Knöpfe mit Symbol über `setIcon` und `setTip` anlegen, dann stimmen Vorlesetext, Tooltip und die Beschriftung auf Touch-Geräten.
 - **Szenenwechsel räumt auf.** Listener und Intervalle in `src/engine/` laufen über die dort überdeckten `addEventListener` und `setInterval`, damit `quit()` sie entfernt. Nicht über `window.` umgehen.
 - **Lampen hängen an Nummern.** `scene.json` und `light.png` gehören zusammen. Nach dem Hinzufügen, Entfernen oder Verschieben von Lampen mit `--light` neu backen.
 - **Das Lichtraster steht doppelt.** Werte in `SCENES.<id>.volume` und am Ende von `tools/geometry/<id>.cpp` müssen übereinstimmen.

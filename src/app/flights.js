@@ -404,7 +404,6 @@ function byHand() {
 }
 $('air').onchange = () => {
   air.mode = $('air').value;
-  LS.set({ air: air.mode });
   for (const [h, a] of air.list) if (!a.local || air.mode === 'off') air.list.delete(h);
   air.track = null;
   listFlights();
@@ -413,12 +412,12 @@ $('air').onchange = () => {
 $('call').onclick = () => {
   if (air.mode === 'off') {
     $('air').value = air.mode = 'manual';
+    saveSettings();
   }
   byHand();
 };
 {
-  const o = LS.get();
-  if (o.air) $('air').value = air.mode = o.air;
+  air.mode = $('air').value;
   listFlights();
   setInterval(poll, 15000);
 }
@@ -435,6 +434,7 @@ $('place').onsubmit = async e => {
     LS.set({ place: p });
     $('city').value = '';
     $('wx').value = 'live';
+    saveSettings();
     setPlace(p);
   } catch {
     note('Die Ortssuche ist gerade nicht erreichbar.');

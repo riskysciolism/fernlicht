@@ -48,5 +48,8 @@ async function get(path, type) {
   return new Blob([a], { type });
 }
 
+// handed over by the running scene
 let redo = null,
-  quit = null;
+  quit = null,
+  goTo = null,
+  tour = null;

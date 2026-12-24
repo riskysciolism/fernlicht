@@ -134,6 +134,40 @@ try {
       await phone.context().close();
     }
 
+    // positions and settings survive a reload, the reset brings the defaults back
+    const menu = await open(`${SITE}#test&szene=kueste`);
+    const press = selector =>
+      menu
+        .locator(selector)
+        .first()
+        .evaluate(element => element.click());
+    const state = () =>
+      menu.evaluate(() => ({
+        rows: [...document.querySelectorAll('#vlist > ul .go')].map(row => row.textContent),
+        flow: document.getElementById('flow').value,
+      }));
+    const expect = (what, right) => right || errors.push(`menu: ${what}`);
+    await press('#bviews');
+    const before = await state();
+    await menu.locator('#vname2').evaluate(input => (input.value = 'Test'));
+    await press('#vsave button');
+    await press('#vlist .icon[data-icon="hide"]');
+    await menu.locator('#flow').evaluate(input => {
+      input.value = 11;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await menu.reload();
+    await menu.waitForSelector('canvas.go', { timeout: 120_000 });
+    await press('#bviews');
+    const after = await state();
+    expect('own position kept', after.rows[0] === 'Test' && after.flow === '11');
+    expect('given position hidden', !after.rows.includes(before.rows[0]));
+    await press('#reset');
+    await press('#resetOwn');
+    await press('#resetYes');
+    expect('reset', JSON.stringify(await state()) === JSON.stringify(before));
+    await menu.context().close();
+
     // changing the scene while the page runs
     const live = await open(`${SITE}#szene=schacht`);
     await live.locator('#menu button', { hasText: 'Küste' }).evaluate(button => button.click());

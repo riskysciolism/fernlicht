@@ -30,13 +30,38 @@
     <div id="tag" aria-live="polite">
       <b id="tn"></b><strong id="tr"></strong><span id="tm"></span><span id="ti"></span><i id="tl"></i>
     </div>
-    <nav id="top" class="ui" aria-label="Blickpunkte"></nav>
+    <nav id="top" class="ui" aria-label="Szenen und Ansicht">
+      <button id="bscene" class="icon" type="button" aria-expanded="false" aria-controls="menu"></button>
+      <button id="bviews" class="icon" type="button" aria-expanded="false" aria-controls="views"></button>
+      <button id="walk" class="icon" type="button" aria-pressed="false"></button>
+      <button id="bfull" class="icon" type="button"></button>
+    </nav>
     <div id="veil" aria-hidden="true"><b id="vname"></b><i id="vbar"></i></div>
     <section id="menu" class="ui" aria-label="Szene wählen" hidden></section>
+    <section id="views" class="ui" aria-label="Positionen" hidden>
+      <header>
+        <h1>Positionen</h1>
+        <button id="vshut" class="icon" type="button" aria-label="Positionen schließen"></button>
+      </header>
+      <form id="vsave">
+        <input
+          id="vname2"
+          type="text"
+          maxlength="40"
+          autocomplete="off"
+          placeholder="Name (optional)"
+          aria-label="Name für die jetzige Position"
+        /><button>Speichern</button>
+      </form>
+      <p id="vstat">
+        <span id="vsay" role="status"></span><button id="vundo" type="button" hidden>Rückgängig</button>
+      </p>
+      <div id="vlist"></div>
+    </section>
     <section id="pan" class="ui" aria-label="Steuerung">
       <header>
         <h1 id="title">Kaskade im Schacht</h1>
-        <button id="shut" aria-label="Steuerung einklappen">✕</button>
+        <button id="shut" class="icon" type="button" aria-label="Steuerung einklappen"></button>
       </header>
       <label class="r"
         ><span id="lflow">Wasser</span><input id="flow" type="range" min="0" max="100" value="85"
@@ -133,6 +158,20 @@
       <label>Ton<input id="snd" type="checkbox" /></label>
       <label class="r">Lautstärke<input id="vol" type="range" min="0" max="100" value="45" /></label>
       <label>Zeit anhalten<input id="stop" type="checkbox" /></label>
+      <h2>Zurücksetzen</h2>
+      <button id="reset" type="button">Auf Standard zurücksetzen</button>
+      <div id="resetAsk" role="group" aria-label="Auf Standard zurücksetzen" hidden>
+        <p>
+          Regler, Wetter, Ort und Lampen kehren zum Standard zurück, ausgeblendete Positionen erscheinen
+          wieder.
+        </p>
+        <label>Auch eigene Positionen löschen<input id="resetOwn" type="checkbox" /></label>
+        <div>
+          <button id="resetNo" type="button">Abbrechen</button
+          ><button id="resetYes" type="button">Zurücksetzen</button>
+        </div>
+      </div>
+      <p id="resetNote" role="status"></p>
       <p id="hint"></p>
       <p id="note2" style="margin: 10px 0 0; font-size: 14px; color: var(--dim)">
         Wetterdaten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a
@@ -143,7 +182,7 @@
         immer aktuell.
       </p>
     </section>
-    <button id="open" class="ui" hidden>Steuerung</button>
+    <button id="open" class="ui icon" type="button" hidden></button>
     <div id="deep" class="ui">
       <output id="dm">0 m</output
       ><input

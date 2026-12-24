@@ -27,7 +27,12 @@ const setOn = (p, v) => {
   sets[p.at[0]].d[p.at[1]] = v ? 1 : 0;
   dirty = true;
 };
+if (S.off.length && lampsOff(SCENE.id).n !== prims.length) S.off = [];
 S.off.forEach(i => prims[i] && toggle(prims[i], false));
+allLampsOn = () => {
+  S.off.forEach(i => prims[i] && toggle(prims[i], true));
+  S.off = [];
+};
 if (stale) relight();
 const sheet = (() => {
   const v = [],

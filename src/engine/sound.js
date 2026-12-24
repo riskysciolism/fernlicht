@@ -128,24 +128,7 @@ function hear() {
     1.2,
   );
 }
-{
-  const h = LS.get().puffs;
-  if (h != null) $('puffs').value = h;
-  $('puffs').oninput = () => LS.set({ puffs: +$('puffs').value });
-}
-{
-  const h = LS.get().sharp;
-  if (h != null) $('sharp').value = h;
-  $('sharp').oninput = () => LS.set({ sharp: +$('sharp').value });
-}
-{
-  const v = LS.get().vol;
-  if (v != null) $('vol').value = v;
-  $('vol').oninput = () => {
-    LS.set({ vol: +$('vol').value });
-    hear();
-  };
-}
+$('vol').oninput = hear;
 $('snd').onchange = () => {
   if ($('snd').checked)
     try {
@@ -159,3 +142,6 @@ $('snd').onchange = () => {
 // keeps playing, and keeps following the weather, while the page is in the background
 setInterval(hear, SCENE.surf ? 450 : 700);
 if ($('snd').checked) $('snd').onchange();
+// a remembered "on" has to wait for the first touch or key, browsers allow no sound before that
+for (const n of ['pointerdown', 'keydown'])
+  addEventListener(n, () => au?.x.state === 'suspended' && au.x.resume(), { passive: true });

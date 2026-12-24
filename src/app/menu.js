@@ -29,15 +29,51 @@ function dress() {
     m.append(b);
   }
 }
-const menu = v => {
-  $('menu').hidden = !v;
-  $('menu').style.top = v && innerWidth > 560 ? $('top').getBoundingClientRect().bottom + 8 + 'px' : '';
-  $('bscene')?.setAttribute('aria-expanded', v);
+// ---------- the bar: one button per part; scenes and positions open below it, one at a time ----------
+const PARTS = { menu: 'bscene', views: 'bviews' };
+function openPart(id) {
+  for (const [part, button] of Object.entries(PARTS)) {
+    $(part).hidden = part !== id;
+    $(button).setAttribute('aria-expanded', part === id);
+  }
+  document.body.classList.toggle('part', !!id);
+  if (id === 'views') listPositions();
+}
+for (const [part, button] of Object.entries(PARTS))
+  $(button).onclick = () => openPart($(part).hidden ? part : null);
+setIcon($('bscene'), 'scenes');
+setTip($('bscene'), 'Szenen');
+setIcon($('bviews'), 'views');
+setTip($('bviews'), 'Positionen');
+setIcon($('walk'), 'walk');
+setIcon($('open'), 'settings');
+setTip($('open'), 'Steuerung');
+setIcon($('shut'), 'close');
+setIcon($('vshut'), 'close');
+$('walk').onclick = () => {
+  if (HANDHELD) openPart(null);
+  tour?.();
 };
+$('vshut').onclick = () => {
+  openPart(null);
+  $('bviews').focus();
+};
+{
+  const d = document,
+    full = () => {
+      setIcon($('bfull'), d.fullscreenElement ? 'small' : 'full');
+      setTip($('bfull'), d.fullscreenElement ? 'Vollbild beenden' : 'Vollbild', 'Vollbild');
+    };
+  $('bfull').hidden = !d.documentElement.requestFullscreen;
+  $('bfull').onclick = () =>
+    (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen())?.catch?.(() => {});
+  d.addEventListener('fullscreenchange', full);
+  full();
+}
 let swapping = false;
 // again: the same scene once more, from where the viewer stands
 async function swap(id, again = false) {
-  menu(false);
+  openPart(null);
   if (swapping || (SCENE.id === id && !again)) return;
   swapping = true;
   $('vname').textContent = SCENES[id].name;
@@ -58,12 +94,13 @@ async function swap(id, again = false) {
     tgtY = null;
     vel.fill(0);
     if (!again) {
-      S.off = [];
+      S.off = lampsOff(id).off;
       S.cam = { ...Object.values(VIEWS)[0] };
     }
     air.track = null;
     LS.set({ scene: id });
     dress();
+    say('', null);
     sunOf = '';
     await main();
   } catch (e) {
@@ -74,16 +111,18 @@ async function swap(id, again = false) {
   document.body.classList.remove('swap');
 }
 addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !$('menu').hidden) {
-    menu(false);
-    $('bscene')?.focus();
+  const open = Object.keys(PARTS).find(id => !$(id).hidden);
+  if (e.key === 'Escape' && open) {
+    openPart(null);
+    $(PARTS[open]).focus();
   }
 });
 addEventListener(
   'pointerdown',
   e => {
-    if (!$('menu').hidden && !e.target.closest?.('#menu,#bscene')) menu(false);
+    if (!$('menu').hidden && !e.target.closest?.('#menu,#top')) openPart(null);
   },
   { passive: true },
 );
 dress();
+S.off = lampsOff(SCENE.id).off;

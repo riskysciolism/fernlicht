@@ -1,49 +1,30 @@
 // ----- input
-$('top').textContent = '';
-{
-  const b = document.createElement('button');
-  b.id = 'bscene';
-  b.type = 'button';
-  b.textContent = 'Szenen';
-  b.setAttribute('aria-expanded', 'false');
-  b.setAttribute('aria-controls', 'menu');
-  b.onclick = () => menu($('menu').hidden);
-  $('top').append(b);
-}
-for (const n in VIEWS) {
-  const b = document.createElement('button');
-  b.textContent = n;
-  b.onclick = () => go(VIEWS[n]);
-  $('top').append(b);
-}
-{
-  const b = document.createElement('button');
-  b.id = 'walk';
-  b.textContent = SCENE.ui.walk;
-  b.onclick = () => {
-    if (walk) {
-      walk = null;
-      return label();
-    }
-    tgtY = null;
-    fly = null;
-    vel.fill(0);
-    const p = WALK[0];
-    const on = () => {
-      Object.assign(S.cam, look(...p, ...WALK[2]));
-      walk = { s: 0 };
-      label();
-      cv.style.opacity = 1;
-    };
-    cv.style.transition = 'opacity .35s';
-    cv.style.opacity = 0;
-    setTimeout(on, 380);
+// the round tour through the scene, on and off
+tour = () => {
+  if (walk) {
+    walk = null;
+    return label();
+  }
+  tgtY = null;
+  fly = null;
+  vel.fill(0);
+  const p = WALK[0];
+  const on = () => {
+    if (dead) return;
+    Object.assign(S.cam, look(...p, ...WALK[2]));
+    walk = { s: 0 };
+    label();
+    cv.style.opacity = 1;
   };
-  $('bscene').after(b);
-}
+  cv.style.transition = 'opacity .35s';
+  cv.style.opacity = 0;
+  setTimeout(on, 380);
+};
 function label() {
-  $('walk').textContent = walk ? 'Rundgang beenden' : SCENE.ui.walk;
+  $('walk').setAttribute('aria-pressed', !!walk);
+  setTip($('walk'), walk ? 'Rundgang beenden' : SCENE.ui.walk, 'Rundgang');
 }
+label();
 function go(v) {
   if (glass.on) closeGlass();
   walk = null;
@@ -56,11 +37,12 @@ function go(v) {
   const r = Math.hypot(a.x, a.z),
     tube = inside(a) || (SCENE.id === 'schacht' && r > 57 && r < 71 && a.y > 12 && a.y < 26),
     far = Math.hypot(v.x - a.x, v.y - a.y, v.z - a.z);
+  const to = { x: v.x, y: v.y, z: v.z, yaw: v.yaw, pitch: v.pitch };
   if (calm) {
-    Object.assign(S.cam, v);
+    Object.assign(S.cam, to);
     return;
   }
-  if ((v.cut || tube) && far > 1) {
+  if ((v.cut || tube || (v.own && inside(v))) && far > 1) {
     cv.style.transition = 'opacity .35s';
     cv.style.opacity = 0;
     setTimeout(() => {
@@ -68,13 +50,14 @@ function go(v) {
       vel.fill(0);
       walk = null;
       label();
-      Object.assign(S.cam, v);
+      Object.assign(S.cam, to);
       cv.style.opacity = 1;
     }, 380);
     return;
   }
   fly = { a, dy, v, t: 0, T: Math.min(8, Math.max(2, far / 12)) };
 }
+goTo = go;
 const pts = new Map();
 let moved = 0,
   hov = 0;
@@ -165,6 +148,7 @@ cv.onpointerup = cv.onpointercancel = e => {
     if (p) {
       toggle(p, p.lit === false);
       S.off = prims.flatMap((q, i) => (q.lit === false ? [i] : []));
+      saveLamps(prims.length);
     }
   }
 };
@@ -249,15 +233,6 @@ $('dep').oninput = () => {
   fly = null;
   tgtY = +$('dep').value;
 };
-{
-  const b = document.createElement('button');
-  b.textContent = 'Vollbild';
-  b.onclick = () => {
-    const d = document;
-    (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen?.())?.catch?.(() => {});
-  };
-  if (document.documentElement.requestFullscreen) $('top').append(b);
-}
 const panel = v => {
   document.body.classList.toggle('open', v);
   $('deep').style.visibility = v ? 'hidden' : '';
