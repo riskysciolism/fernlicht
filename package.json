@@ -1,0 +1,20 @@
+{
+  "name": "szenen",
+  "version": "1.0.0",
+  "description": "Interaktive 3D-Szenen im Browser mit echter Uhrzeit, echtem Wetter und echtem Flugverkehr",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve",
+    "test": "node tests/smoke.mjs",
+    "format": "prettier --write build.mjs src tests package.json"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0",
+    "prettier": "^3.0.0"
+  }
+}

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Szenen</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Interaktive 3D-Szenen im Browser mit echter Uhrzeit, echtem Wetter und echtem Flugverkehr."
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@200;300;400;500;600&display=swap"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="c" tabindex="0"></canvas>
+      <div id="load" role="status"><span id="msg">Szene wird geladen</span><i id="bar"></i></div>
+    </div>
+    <div id="clock">
+      <time id="ct">--:--</time>
+      <p id="cd"></p>
+      <p id="cw"></p>
+      <p id="cs"></p>
+    </div>
+    <canvas id="hud" aria-hidden="true"></canvas>
+    <div id="hudsay" aria-live="polite"></div>
+    <div id="tag" aria-live="polite">
+      <b id="tn"></b><strong id="tr"></strong><span id="tm"></span><span id="ti"></span><i id="tl"></i>
+    </div>
+    <nav id="top" class="ui" aria-label="Blickpunkte"></nav>
+    <div id="veil" aria-hidden="true"><b id="vname"></b><i id="vbar"></i></div>
+    <section id="menu" class="ui" aria-label="Szene wählen" hidden></section>
+    <section id="pan" class="ui" aria-label="Steuerung">
+      <header>
+        <h1 id="title">Kaskade im Schacht</h1>
+        <button id="shut" aria-label="Steuerung einklappen">✕</button>
+      </header>
+      <label class="r"
+        ><span id="lflow">Wasser</span><input id="flow" type="range" min="0" max="100" value="85"
+      /></label>
+      <div id="tides" hidden>
+        <label>Gezeiten live<input id="tlive" type="checkbox" checked /></label
+        ><label class="r"
+          >Pegel<input
+            id="tset"
+            type="range"
+            min="0"
+            max="100"
+            value="100"
+            aria-label="Wasserstand von Ebbe bis Flut"
+        /></label>
+        <p id="tnote" style="margin: 0 0 4px; font-size: 14px; color: var(--dim)"></p>
+      </div>
+      <label class="r"
+        >Wolken<input
+          id="puffs"
+          type="range"
+          min="0"
+          max="100"
+          value="60"
+          aria-label="Menge der Wolken, die zwischen den Bauten ziehen"
+      /></label>
+      <label class="r">Nebel<input id="mist" type="range" min="0" max="100" value="40" /></label>
+      <label>Zeit und Datum live<input id="live" type="checkbox" checked /></label>
+      <label class="r">Uhrzeit<input id="tod" type="range" min="0" max="1439" value="720" /></label>
+      <label class="r">Jahreszeit<input id="doy" type="range" min="1" max="365" value="172" /></label>
+      <p id="sunT" style="margin: 0 0 4px; font-size: 14px; color: var(--dim)"></p>
+      <label class="r"
+        >Wetter<select id="wx">
+          <option value="live">Live vom Standort</option>
+          <option value="0">Klar</option>
+          <option value="3">Bewölkt</option>
+          <option value="45">Nebel</option>
+          <option value="63">Regen</option>
+          <option value="95">Gewitter</option>
+          <option value="73">Schnee</option>
+        </select></label
+      >
+      <form id="place">
+        <input
+          id="city"
+          type="text"
+          autocomplete="off"
+          placeholder="Anderer Ort"
+          aria-label="Anderer Ort"
+        /><button>Setzen</button>
+      </form>
+      <button id="geo" type="button">Meinen Standort verwenden</button>
+      <p id="note" role="status"></p>
+      <h2>Flugverkehr</h2>
+      <label class="r"
+        >Quelle<select id="air">
+          <option value="live">Echte Flüge</option>
+          <option value="manual">Nur von Hand</option>
+          <option value="off">Aus</option>
+        </select></label
+      >
+      <p id="fnote" role="status"></p>
+      <div id="fl"></div>
+      <label class="r"
+        >Schiff<select id="kind">
+          <option value="any">Der Reihe nach</option>
+          <option value="wide">Sternenkreuzer (Großraum)</option>
+          <option value="narrow">Linienschiff (Mittelstrecke)</option>
+          <option value="regio">Zubringer (Regional)</option>
+          <option value="jet">Gleiter (Geschäftsjet)</option>
+          <option value="light">Späher (Kleinflugzeug)</option>
+          <option value="heli">Schweber (Hubschrauber)</option>
+          <option value="mil">Wächter (Militär)</option>
+          <option value="cargo">Frachter</option>
+        </select></label
+      >
+      <button id="call" type="button">Raumschiff starten</button>
+      <p style="margin: 2px 0 6px; font-size: 14px; color: var(--dim)">
+        Fernglas: Rechtsklick ins Bild, auf dem Touchscreen lange drücken.
+      </p>
+      <h2>Anlage</h2>
+      <label>Betriebslicht<input id="lamp" type="checkbox" checked /></label>
+      <label>Notbetrieb<input id="red" type="checkbox" /></label>
+      <label class="r"
+        >Qualität<select id="qual">
+          <option value="auto">Automatisch</option>
+          <option value="low">Sparsam</option>
+          <option value="high">Hoch</option>
+          <option value="ultra">Ultra</option>
+        </select></label
+      >
+      <label class="r">Schärfe<input id="sharp" type="range" min="0" max="100" value="55" /></label>
+      <label>Ton<input id="snd" type="checkbox" /></label>
+      <label class="r">Lautstärke<input id="vol" type="range" min="0" max="100" value="45" /></label>
+      <label>Zeit anhalten<input id="stop" type="checkbox" /></label>
+      <p id="hint"></p>
+      <p id="note2" style="margin: 10px 0 0; font-size: 14px; color: var(--dim)">
+        Wetterdaten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a
+        ><br />Flugdaten: <a href="https://airplanes.live/" target="_blank" rel="noopener">airplanes.live</a>,
+        <a href="https://adsb.lol/" target="_blank" rel="noopener">adsb.lol</a>,
+        <a href="https://adsb.fi/" target="_blank" rel="noopener">adsb.fi</a>. Strecken:
+        <a href="https://www.adsbdb.com/" target="_blank" rel="noopener">adsbdb</a>, nach Flugnummer, nicht
+        immer aktuell.
+      </p>
+    </section>
+    <button id="open" class="ui" hidden>Steuerung</button>
+    <div id="deep" class="ui">
+      <output id="dm">0 m</output
+      ><input
+        id="dep"
+        type="range"
+        min="-130"
+        max="95"
+        step="0.5"
+        value="7"
+        aria-label="Höhe im Schacht"
+      /><span id="ldep">Tiefe</span>
+    </div>
+    <div id="pad" class="ui">
+      <button data-k="w" aria-label="Vorwärts">↑</button><button data-k="e" aria-label="Aufwärts">⤒</button
+      ><button data-k="s" aria-label="Rückwärts">↓</button><button data-k="q" aria-label="Abwärts">⤓</button>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,85 @@
+# Szenen
+
+Interaktive 3D-Szenen im Browser, gemacht, um sie beim Arbeiten im Hintergrund laufen zu lassen. Uhrzeit, Sonnenstand, Wetter, Gezeiten und Flugverkehr richten sich nach deinem Standort. Alles läuft in reinem WebGL 2, ohne Bibliotheken.
+
+| Kaskade im Schacht | Türme an der Küste |
+| --- | --- |
+| ![Kaskade im Schacht](scenes/schacht/poster.jpg) | ![Türme an der Küste](scenes/kueste/poster.jpg) |
+
+## Bedienung
+
+| Eingabe | Wirkung |
+| --- | --- |
+| Ziehen, wischen | umsehen |
+| W A S D, Q und E, Umschalt | fliegen, ab und auf, schneller |
+| Klick auf Lampe oder Fenster | aus- und einschalten |
+| Rechtsklick, auf dem Touchscreen lange drücken | Fernglas mit Flugdaten, N springt zum nächsten Schiff |
+| F | Raumschiff von Hand starten |
+| H | Bedienung ausblenden |
+
+Mit `#szene=kueste` oder `#szene=schacht` an der Adresse öffnet sich direkt eine bestimmte Szene.
+
+## Lokal starten
+
+Nötig ist nur [Node.js](https://nodejs.org) ab Version 20, keine Installation von Paketen.
+
+```sh
+node build.mjs --serve
+```
+
+Danach läuft die Seite unter <http://localhost:8080> und wird bei jeder Änderung neu gebaut. Den Browser lädst du selbst neu.
+
+`node build.mjs` ohne Zusatz baut nur den Ordner `dist/`:
+
+- `dist/index.html` samt Dateien ist die Seite für GitHub Pages oder einen beliebigen statischen Webspace.
+- `dist/Szenen.html` enthält alles in einer einzigen Datei zum Doppelklicken.
+
+## Auf GitHub veröffentlichen
+
+1. Auf GitHub ein leeres Repository anlegen, ohne README. Im kostenlosen Tarif muss es für GitHub Pages öffentlich sein.
+2. Unter **Settings → Pages → Build and deployment → Source** den Eintrag **GitHub Actions** wählen.
+3. Im Projektordner:
+
+   ```sh
+   git init -b main
+   git add .
+   git commit -m "Szenen"
+   git remote add origin https://github.com/DEIN-NAME/DEIN-REPO.git
+   git push -u origin main
+   ```
+
+Jeder Push auf `main` baut und veröffentlicht die Seite unter `https://DEIN-NAME.github.io/DEIN-REPO/`. Den Fortschritt zeigt der Reiter **Actions**. Die Einzeldatei liegt dort unter `/Szenen.html`.
+
+Ist der erste Lauf fehlgeschlagen, weil Schritt 2 noch fehlte: Schritt 2 nachholen und den Lauf unter **Actions** neu starten.
+
+## Aufbau
+
+```
+src/          Quelltext: app/ (Uhr, Wetter, Flüge, Menü), engine/ (3D), scenes/, shaders/
+scenes/       fertige Daten je Szene: Geometrie, gebackenes Licht, Vorschaubild
+assets/       Schilder und Bildschirme
+tools/        C++-Quellen der Geometrie und die Lichtberechnung
+tests/        Prüfung im Browser
+build.mjs     baut dist/
+```
+
+Wie alles zusammenhängt und wie eine weitere Szene entsteht, steht in [docs/architektur.md](docs/architektur.md). Hinweise für Coding-Agenten stehen in [AGENTS.md](AGENTS.md), Claude Code liest sie über [CLAUDE.md](CLAUDE.md).
+
+## Dienste und Datenschutz
+
+Die Seite hat keinen eigenen Server. Diese Anfragen gehen direkt vom Browser der Besucher aus:
+
+| Dienst | Wofür | Was übertragen wird |
+| --- | --- | --- |
+| [Open-Meteo](https://open-meteo.com/) | Wetter, Ortssuche | Koordinaten auf zwei Nachkommastellen, Suchbegriff |
+| [airplanes.live](https://airplanes.live/), ersatzweise [adsb.lol](https://adsb.lol/), adsb.one und [adsb.fi](https://adsb.fi/) | Flugzeuge in der Nähe | Koordinaten |
+| [adsbdb](https://www.adsbdb.com/) | Strecke eines Fluges | Flugnummer |
+| Google Fonts | Schrift Barlow Semi Condensed | nur der Abruf selbst |
+
+Bei jeder Anfrage sieht der Dienst wie üblich auch die IP-Adresse. Der Browser fragt vor der Standortfreigabe. Wer ablehnt, bekommt einen Ort nach seiner Zeitzone. Einstellungen bleiben im `localStorage` des Browsers.
+
+Open-Meteo, airplanes.live und adsb.fi sind kostenlos nur für nicht kommerzielle Nutzung gedacht. Der Hinweis auf die Quellen in der Steuerung muss stehen bleiben, die Wetterdaten stehen unter CC BY 4.0.
+
+## Lizenz
+
+Bisher ist keine Lizenz festgelegt, damit bleiben alle Rechte beim Urheber.

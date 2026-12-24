@@ -1,0 +1,149 @@
+// Opens the built page in Chromium with faked weather and flight services and looks for errors.
+//
+//   npm install && npx playwright install chromium     once
+//   npm test                                           both scenes, scene change, single file
+//   npm test -- kueste 2026-12-24T16:30Z 0 Diensttür   one picture: scene, time, weather code, view
+//
+// Pictures land in tests/out/. CHROME=/path/to/chrome uses an installed browser.
+// '#test' in the address stops the draw loop and puts the inner workings on window.T.
+import { spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { chromium } from 'playwright';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = join(ROOT, 'tests', 'out');
+const PORT = process.env.PORT ?? '8099';
+const SITE = `http://localhost:${PORT}/`;
+mkdirSync(OUT, { recursive: true });
+
+const server = spawn(process.execPath, [join(ROOT, 'build.mjs'), '--serve'], {
+  env: { ...process.env, PORT },
+  stdio: ['ignore', 'pipe', 'inherit'],
+});
+await new Promise((resolve, reject) => {
+  server.stdout.on('data', text => String(text).includes('http://localhost') && resolve());
+  server.on('exit', code => reject(new Error(`build.mjs ended with ${code}`)));
+});
+
+const errors = [];
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME || undefined,
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+});
+
+const WEATHER = {
+  timezone: 'Europe/Berlin',
+  current: {
+    temperature_2m: 3.4,
+    weather_code: 2,
+    cloud_cover: 40,
+    wind_speed_10m: 6,
+    wind_direction_10m: 250,
+  },
+};
+const PLACE = { results: [{ name: 'Berlin', latitude: 52.52, longitude: 13.41, timezone: 'Europe/Berlin' }] };
+const FLIGHTS = {
+  ac: [
+    { hex: '3c6444', flight: 'DLH1802 ', r: 'D-AINA', t: 'A20N', category: 'A3', lat: 52.63, lon: 13.55 },
+    { hex: '896180', flight: 'UAE51   ', r: 'A6-EUA', t: 'A388', category: 'A5', lat: 52.4, lon: 13.1 },
+  ].map(plane => ({ ...plane, alt_baro: 31000, gs: 430, track: 120, baro_rate: 0, seen_pos: 1 })),
+};
+
+async function open(url) {
+  const context = await browser.newContext({
+    viewport: { width: 1100, height: 620 },
+    timezoneId: 'Europe/Berlin',
+    geolocation: { latitude: 52.52, longitude: 13.41 },
+    permissions: url.startsWith('http') ? ['geolocation'] : [],
+  });
+  const page = await context.newPage();
+  page.on('pageerror', error => errors.push(`${url}: ${error}`));
+  page.on('console', message => {
+    if (message.type() === 'error' && !/ERR_FAILED|status of 404/.test(message.text()))
+      errors.push(`${url}: ${message.text().slice(0, 600)}`);
+  });
+  await page.route(
+    address => !['localhost', ''].includes(address.hostname),
+    route => {
+      const { hostname } = new URL(route.request().url());
+      const answer = hostname.startsWith('geocoding')
+        ? PLACE
+        : hostname.endsWith('open-meteo.com')
+          ? WEATHER
+          : hostname === 'api.airplanes.live'
+            ? FLIGHTS
+            : null;
+      if (!answer) return route.abort();
+      return route.fulfill({
+        headers: { 'access-control-allow-origin': '*' },
+        contentType: 'application/json',
+        body: JSON.stringify(answer),
+      });
+    },
+  );
+  await page.goto(url);
+  await page.waitForSelector('canvas.go', { timeout: 120_000 });
+  return page;
+}
+
+async function picture(page, name, { time, weather, view }) {
+  const data = await page.evaluate(
+    ({ time, weather, view }) => {
+      const { T } = window;
+      T.setNow(() => Date.parse(time));
+      document.getElementById('wx').value = weather;
+      T.S.cam = { ...(T.VIEWS[view] ?? Object.values(T.VIEWS)[0]) };
+      for (let i = 0; i < 220; i++) T.step(0.05, i * 50);
+      T.S.cam = { ...(T.VIEWS[view] ?? Object.values(T.VIEWS)[0]) };
+      for (let i = 0; i < 8; i++) T.draw([0, 0]);
+      return document.querySelector('canvas').toDataURL('image/jpeg', 0.92);
+    },
+    { time, weather, view },
+  );
+  writeFileSync(join(OUT, `${name}.jpg`), Buffer.from(data.split(',')[1], 'base64'));
+  console.log(`tests/out/${name}.jpg`);
+}
+
+try {
+  const [scene, time, weather = '0', view] = process.argv.slice(2);
+  if (scene) {
+    const page = await open(`${SITE}#test&szene=${scene}`);
+    await picture(page, scene, { time: time ?? new Date().toISOString(), weather, view });
+  } else {
+    for (const id of ['schacht', 'kueste']) {
+      const page = await open(`${SITE}#test&szene=${id}`);
+      await picture(page, `${id}-tag`, { time: '2026-12-24T11:00Z', weather: '0' });
+      await picture(page, `${id}-nacht`, { time: '2026-12-24T21:00Z', weather: '63' });
+      await page.context().close();
+    }
+
+    // changing the scene while the page runs
+    const live = await open(`${SITE}#szene=schacht`);
+    await live.locator('#menu button', { hasText: 'Küste' }).evaluate(button => button.click());
+    await live.waitForFunction(
+      () => document.title === 'Türme an der Küste' && document.querySelector('canvas.go'),
+      null,
+      { timeout: 120_000 },
+    );
+    await live.waitForTimeout(3000);
+    await live.context().close();
+
+    // the single file, opened from disk
+    const single = await open(`${pathToFileURL(join(ROOT, 'dist', 'Szenen.html'))}#test&szene=kueste`);
+    await picture(single, 'einzeldatei', { time: '2026-12-24T15:10Z', weather: '3' });
+  }
+} catch (error) {
+  errors.push(String(error));
+} finally {
+  await browser.close();
+  server.kill();
+}
+
+if (errors.length) {
+  console.error(`\n${errors.length} error(s)\n` + errors.join('\n'));
+  process.exit(1);
+}
+console.log('no errors');
+process.exit(0);

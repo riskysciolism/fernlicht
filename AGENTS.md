@@ -1,0 +1,61 @@
+# Hinweise für Coding-Agenten
+
+Interaktive 3D-Szenen in reinem WebGL 2, ohne Laufzeit-Bibliotheken. Eine App, mehrere Szenen (`schacht`, `kueste`), veröffentlicht als statische Seite auf GitHub Pages. Hintergründe stehen in `docs/architektur.md`. Lies die Datei, bevor du Shader, Lichtvolumen, Geometrie oder den Szenenwechsel änderst.
+
+## Befehle
+
+```sh
+node build.mjs                # baut dist/ samt Syntaxprüfung, braucht keine Pakete
+node build.mjs --serve        # zusätzlich http://localhost:8080, baut bei Änderungen neu
+npm install && npx playwright install chromium   # einmalig für den Test
+npm test                      # beide Szenen, Szenenwechsel, Einzeldatei; Bilder in tests/out/
+npm test -- kueste 2026-12-24T16:30Z 0 Diensttür # ein Bild: Szene, Zeit, Wettercode, Ansicht
+npm run format                # Prettier für JS, CSS, HTML
+tools/scene.sh kueste         # Geometrie aus C++ neu erzeugen (g++)
+tools/scene.sh kueste --light # zusätzlich das Licht neu backen (dauert 10 bis 30 Minuten)
+```
+
+`CHROME=/pfad/zu/chrome npm test` nutzt einen vorhandenen Browser. Ohne Grafikkarte dauert ein Bild etwa eine Sekunde, das ist normal.
+
+## Wo was liegt
+
+| Pfad | Inhalt |
+| --- | --- |
+| `build.mjs` | Liste und Reihenfolge aller Quelldateien |
+| `src/scenes/<id>.js`, `.glsl` | Beschreibung einer Szene und ihre Shader-Funktionen |
+| `src/app/` | lebt so lange wie die Seite: Uhr, Wetter, Flüge, Gezeiten, Menü |
+| `src/engine/` | Rumpf von `main()`, läuft je Szene einmal neu |
+| `src/shaders/`, `src/shaders.js` | GLSL und seine Zusammensetzung |
+| `scenes/<id>/` | erzeugte Daten, nie von Hand ändern |
+| `tools/geometry/` | C++-Quellen der Geometrie (`<id>.cpp`), `export.cpp`, `bake.cpp` |
+
+## Regeln, die man dem Code nicht ansieht
+
+- **Keine ES-Module.** Die Dateien in `src/` werden aneinandergehängt und teilen sich einen Gültigkeitsbereich. `import` und `export` gehen nicht, Namen müssen über alle Dateien eindeutig sein, und eine neue Datei muss in `build.mjs` eingetragen werden.
+- **Dateien in `src/engine/` sind Teile einer Funktion.** `return` und `await` auf oberster Ebene sind dort Absicht.
+- **Shader sind Template-Literale.** `${SCENE…}` wird je Szene eingesetzt, Backticks sind verboten. GLSL-Zahlen brauchen einen Punkt, deshalb `toFixed()`.
+- **Die Engine kennt keine einzelne Szene.** Kein `if (SCENE.id === …)`. Besonderheiten werden als Feld in `SCENES.<id>` beschrieben. Fehlt ein optionales Feld (`falls`, `rail`, `streams`, `tide`, `ground` …), muss die Engine damit umgehen können.
+- **Szenenwechsel räumt auf.** Listener und Intervalle in `src/engine/` laufen über die dort überdeckten `addEventListener` und `setInterval`, damit `quit()` sie entfernt. Nicht über `window.` umgehen.
+- **Lampen hängen an Nummern.** `scene.json` und `light.png` gehören zusammen. Nach dem Hinzufügen, Entfernen oder Verschieben von Lampen mit `--light` neu backen.
+- **Das Lichtraster steht doppelt.** Werte in `SCENES.<id>.volume` und am Ende von `tools/geometry/<id>.cpp` müssen übereinstimmen.
+- **Zufallsfolgen in C++ sind fest.** Ein zusätzlicher Aufruf von `r()` mitten in einer Funktion verschiebt alles, was danach kommt. Neues gehört ans Ende oder bekommt einen eigenen `R r{…}`.
+
+## Gestaltung
+
+- Lampen und Fenster leuchten ruhig, nichts flackert. Alles sieht heil und in Betrieb aus.
+- Klänge sind leise, tief und gleichmäßig, passend zum Arbeiten im Hintergrund.
+- Bedienelemente erscheinen nur, solange die Maus bewegt wird.
+- Raumschiffe verhalten sich wie echte Linienflüge: weit weg, in wahrer Richtung und wahrem Tempo. Flugdaten zeigen sich nur beim Hinsehen.
+- Nasse Flächen sehen nass aus, die Sonne kommt aus der echten Richtung.
+- Bauteile brauchen einen Zweck: Treppen führen irgendwohin, Rohre beginnen und enden, Spuren haben ein Ziel.
+- Texte auf der Seite sind deutsch, Kommentare im Code englisch.
+- Leistung zählt. Eine Änderung am Bild sollte im Überblick beider Szenen keine spürbare Rechenzeit kosten.
+
+## Vor dem Abschluss
+
+1. `node build.mjs` läuft durch.
+2. `npm test` meldet `no errors`.
+3. Bei sichtbaren Änderungen die Bilder in `tests/out/` ansehen, bei Tag und bei Nacht, in beiden Szenen.
+4. `dist/` und `tests/out/` werden nicht eingecheckt.
+
+Neue externe Dienste, Schriften oder Bibliotheken nur nach Rücksprache. Sie gehören dann auch in den Abschnitt „Dienste und Datenschutz“ der `README.md`.

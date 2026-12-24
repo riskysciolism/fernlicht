@@ -1,0 +1,76 @@
+// Writes the geometry of one scene as scene.json: "p" primitives, "s" turned solids, "g" height map (if the scene has open ground).
+#include SCENE_FILE
+int main(int argc, char** argv) {
+  if (argc < 2) {
+    fprintf(stderr, "usage: export <scene.json>\n");
+    return 1;
+  }
+  scene();
+  FILE* j = fopen(argv[1], "w");
+  if (!j) {
+    perror(argv[1]);
+    return 1;
+  }
+  fprintf(j, "{\"p\":[");
+  bool f1 = true;
+  for (auto& p : S) {
+    int m = p.m;
+    if (m == GLOW && p.e.y < p.e.x * .2f) m = 7;
+    auto n = [](float v) { return roundf(v * 100) / 100; };
+    auto n3 = [](float v) { return roundf(v * 1000) / 1000; };
+    bool e = p.e.x + p.e.z > 0;
+    V c = e ? p.e : p.c;
+    fprintf(j, "%s[%d,%d,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g,%g%s]", f1 ? "" : ",\n", p.t, m, n(p.a.x), n(p.a.y),
+            n(p.a.z), n(p.b.x), n(p.b.y), n(p.b.z), n3(p.r), n3(c.x), n3(c.y), n3(c.z), n3(p.yw), n3(p.tl),
+            ("," + to_string(p.li) + (p.gh ? ",1" : "")).c_str());
+    f1 = false;
+  }
+  fprintf(j, "],\n\"s\":[");
+  f1 = true;
+  auto v = [&](V a) {
+    fprintf(j, "[%g,%g,%g],", roundf(a.x * 1e4) / 1e4, roundf(a.y * 1e4) / 1e4, roundf(a.z * 1e4) / 1e4);
+  };
+  for (auto& q : SOL) {
+    fprintf(j, "%s[", f1 ? "" : ",\n");
+    f1 = false;
+    v(q.c);
+    v(q.d);
+    v(q.e);
+    fprintf(j, "[");
+    for (size_t k = 0; k < q.p.size(); k++)
+      fprintf(j, "%s[%g,%g,%g]", k ? "," : "", q.p[k].r, q.p[k].h, q.p[k].f);
+    fprintf(j, "],%d,%g,%g,%d,%d,%d,", q.cl, q.a0, q.a1, q.seg, q.pan, q.m);
+    v(q.col);
+    fprintf(j, "%g,%g]", q.var, q.rim);
+  }
+  fprintf(j, "]");
+#ifdef HAS_GROUND
+  // height map of the ground, 16 bit, base64
+  {
+    const float X0 = -300, Z0 = -130, ST = 1.5f;
+    const int W = 354, H = 374;
+    static const char* B = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    vector<uint8_t> d;
+    for (int z = 0; z < H; z++)
+      for (int x = 0; x < W; x++) {
+        int v = roundf((ground(X0 + x * ST, Z0 + z * ST) + 16) / .0008f);
+        v = max(0, min(65535, v));
+        d.push_back(v & 255);
+        d.push_back(v >> 8);
+      }
+    string o;
+    for (size_t i = 0; i < d.size(); i += 3) {
+      uint32_t v = d[i] << 16 | (i + 1 < d.size() ? d[i + 1] : 0) << 8 | (i + 2 < d.size() ? d[i + 2] : 0);
+      o += B[v >> 18];
+      o += B[v >> 12 & 63];
+      o += i + 1 < d.size() ? B[v >> 6 & 63] : '=';
+      o += i + 2 < d.size() ? B[v & 63] : '=';
+    }
+    fprintf(j, ",\n\"g\":{\"x\":%g,\"z\":%g,\"s\":%g,\"w\":%d,\"h\":%d,\"q\":0.0008,\"o\":-16,\"d\":\"%s\"}",
+            X0, Z0, ST, W, H, o.c_str());
+  }
+#endif
+  fprintf(j, "}");
+  fclose(j);
+  printf("%zu prims %zu lamps %zu solids\n", S.size(), Ls.size(), SOL.size());
+}

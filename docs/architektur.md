@@ -1,0 +1,79 @@
+# Architektur
+
+## Vom Quelltext zur Seite
+
+`build.mjs` hängt die Dateien aus `src/` in fester Reihenfolge zu einem Skript zusammen:
+
+```
+scenes/helpers, scenes/<id> …     SCENES: Beschreibung aller Orte
+shaders                           shaders(): setzt GLSL für die aktuelle SCENE zusammen
+app/*                             einmal je Seitenaufruf
+async function main() { engine/* }  einmal je Szene
+```
+
+`glsl('shaders/x.glsl')` ersetzt der Build durch den Inhalt der Datei als Template-Literal. Aus demselben Skript entstehen `dist/app.js` für die Seite und `dist/Szenen.html` als Einzeldatei. `get(pfad)` in `app/setup.js` liest Daten zuerst aus einem gleichnamigen Element in der Seite (Einzeldatei) und sonst über das Netz.
+
+## Szenenwechsel
+
+`swap(id)` in `app/menu.js` blendet ab, ruft `quit()`, tauscht die Zeichenfläche gegen eine neue, setzt `SCENE` und startet `main()` erneut. `quit()` steht in `engine/start.js`, entfernt Listener und Intervalle, schließt den Ton und gibt den WebGL-Kontext frei. Was in `app/` steht (Ort, Wetter, Flüge, Einstellungen), bleibt erhalten.
+
+## Ein Bild
+
+`step(dt, now)` in `engine/loop.js` führt Zeit, Wetter, Kamera und Bewegung weiter. `draw()` in `engine/draw.js` zeichnet:
+
+1. Sonnenschatten, nur wenn sich die Sonne bewegt hat (`sun-shadow.js`)
+2. Himmel, Geometrie, Boden, Meer, Wasser, Schiffe, Funken, Lichthöfe und Dampf in ein HDR-Ziel mit Tiefe
+3. Umgebungsverdeckung, Nebel und Wolken in halber Auflösung, dann tiefenbewusst zusammengesetzt
+4. zeitliche Kantenglättung (TAA)
+5. Regen und Schnee, bewusst nach der Glättung, damit sie scharf bleiben
+6. Überstrahlen, Belichtung und Tonwerte
+
+Spiegelungen auf nassen Flächen folgen dem Strahl durch das vorige Bild. Bleibt die Bildrate zu niedrig, senkt `loop.js` die Auflösung.
+
+## Licht
+
+Die Lampen, das Himmelslicht und das zurückgeworfene Licht sind in einem 3D-Raster vorberechnet und liegen als Atlas in `light.png`. Sechs Bilder stehen untereinander: Lampenfarbe, Lampenrichtung, Himmelsrichtung, Stärke von Himmel und Glut, die drei stärksten Lampen je Zelle und ihre Anteile. Über die Lampennummern lässt sich eine einzelne Lampe samt Lichtschein ausschalten (`lamps.js`). Die Sonne kommt live dazu.
+
+Das Raster ist im Schacht gleichmäßig (`volume.min`, `volume.size`), an der Küste über `asinh` verzerrt, damit es in der Nähe fein und in der Ferne grob ist (`volume.warp`).
+
+## Geometrie
+
+`scene.json` enthält:
+
+- `p`: Grundkörper `[Form, Material, ax,ay,az, bx,by,bz, Radius, r,g,b, Drehung, Neigung, Lampennummer, verdeckt?]`. Form 0 ist ein Quader von a bis b, 1 eine Kapsel oder ein Zylinder, 2 ein gedrehter Quader mit Mitte a und halber Größe b. Materialien: 0 Beton, 1 Metall, 2 Fenster, 3 Leuchtkörper, 4 Nasses, 6 Seil im Wind, 7 Warnleuchte, 8 Schild. „Verdeckt“ heißt: zählt nur noch für Kollision und Anklicken, weil ein glatter Körper ihn ersetzt.
+- `s`: glatte, um eine Achse gedrehte Profile
+- `g`: Höhenkarte des Bodens, falls die Szene offenes Gelände hat
+
+Erzeugt wird das aus `tools/geometry/<id>.cpp`. Der Baukasten steht in `kit.hpp`: `box`, `cap`, `cyl`, `ob` (gedrehter Quader), `turn` (glatter Körper), `lamp` (gehört zum zuletzt gebauten Leuchtkörper). Einheit ist Meter, y zeigt nach oben. Übersetzt wird absichtlich ohne `-ffast-math`, damit dieselbe Quelle überall dieselbe Szene ergibt.
+
+## Felder einer Szene
+
+Die Beschreibung steht in `src/scenes/<id>.js`.
+
+| Feld | Bedeutung |
+| --- | --- |
+| `id`, `name`, `line`, `ui` | Kennung, Titel, Menüzeile, Beschriftung der Regler |
+| `near`, `far`, `height`, `bounds` | Sichtgrenzen, Bereich des Höhenreglers, Grenzen der Kamera |
+| `views`, `walk`, `inside`, `water` | Blickpunkte (der erste ist der Start), Rundgang, Innenräume, Abstand zum lautesten Wasser |
+| `south` | Blickwinkel, in dem in der Szene Süden liegt. Richtet Sonne, Mond, Sterne und Flüge aus |
+| `sky`, `clouds`, `air`, `glow` | Himmelslicht und Nebel, ziehende Wolken, Dunsthöhe, Licht von unten |
+| `volume`, `shadow` | Raster des gebackenen Lichts, Kasten für Sonnenschatten |
+| `damp`, `crust`, `rust`, `tint` | Grundnässe, Betonstruktur, Rost, Farbton |
+| `falls`, `steam`, `streams` | Wasserfälle, Dampfstellen, Wasserstrahlen (optional) |
+| `ground`, `tide`, `surf`, `tracks`, `rail` | Gelände und Meer, Gezeiten, Brandungsklang, Fahrspuren, Weg des nächtlichen Lichts (optional) |
+| `upright` | hält Senkrechte beim Hochsehen senkrecht (optional) |
+
+Dazu kommen fünf Funktionen in `src/scenes/<id>.glsl`: `indoor` (Innenraum), `dryRoom` (bleibt trocken), `sprayAt` (Gischt), `special` (eigene Oberflächen) und `den` (Nebeldichte).
+
+## Eine weitere Szene
+
+1. `tools/geometry/<id>.cpp` mit `scene()` und dem Block zum Lichtraster am Ende anlegen. `schacht.cpp` zeigt ein gleichmäßiges, `kueste.cpp` ein verzerrtes Raster mit Gelände.
+2. `src/scenes/<id>.js` und `<id>.glsl` anlegen, das Raster unter `volume` übernehmen.
+3. `tools/scene.sh <id> --light` ausführen.
+4. `<id>` in `SCENES` in `build.mjs` eintragen.
+5. In `src/style.css` das Vorschaubild ergänzen, nach dem Muster von `.p-kueste`.
+6. Ein Bild rendern (`npm test -- <id> 2026-12-24T14:30Z 0`) und als `scenes/<id>/poster.jpg` ablegen. Es ist zugleich Ladebild und Standbild.
+
+## Testen
+
+`#test` an der Adresse hält die Zeichenschleife an und legt die inneren Funktionen auf `window.T`. Damit lassen sich Zeit, Wetter und Kamera setzen und einzelne Bilder rechnen, siehe `tests/smoke.mjs`. Die Wettercodes sind die des Auswahlfelds: `live`, `0`, `3`, `45`, `63`, `95`, `73`.

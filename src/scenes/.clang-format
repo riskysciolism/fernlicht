@@ -1,0 +1,9 @@
+BasedOnStyle: Google
+Language: Cpp
+ColumnLimit: 110
+IndentWidth: 2
+ReflowComments: false
+SortIncludes: Never
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
