@@ -1,7 +1,6 @@
 // ---------- changing the scene: fade out, tear the old one down, build the new one on a fresh canvas ----------
 function dress() {
   document.title = SCENE.name;
-  $('title').textContent = SCENE.name;
   $('lflow').textContent = SCENE.ui.flow;
   $('ldep').textContent = SCENE.ui.depth;
   $('dep').setAttribute('aria-label', SCENE.ui.depth);
@@ -10,7 +9,7 @@ function dress() {
   $('tides').hidden = !SCENE.tide;
   if (!SCENE.tide) $('cs').textContent = '';
   tKey = '';
-  if (SCENE.tide) tideNow = levelOf(pull(moment()));
+  if (SCENE.tide) tideNow = levelOf(pull(stamp()));
   $('vname').textContent = SCENE.name;
   const m = $('menu');
   m.textContent = '';

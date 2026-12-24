@@ -30,7 +30,7 @@ function tideText(ms) {
 }
 function tideStep(dt) {
   if (!SCENE.tide) return 0;
-  const ms = moment(),
+  const ms = stamp(),
     live = $('tlive').checked,
     k = Math.floor(ms / 6e4) + [live, place?.lon, $('tset').value, zone()].join();
   if (k !== tKey) {
@@ -38,12 +38,9 @@ function tideStep(dt) {
     const [t, a] = tideText(ms);
     if (live) $('tset').value = Math.round(((levelOf(a) + 3.7) / 3.82) * 100);
     $('cs').textContent = live ? t : 'Pegel eingestellt';
-    $('tnote').textContent = live
-      ? t + '. Berechnet aus Mond und Sonne, kein Tidenkalender.'
-      : 'Von Hand eingestellt.';
   }
   const want = live ? levelOf(pull(ms)) : -3.7 + (3.82 * $('tset').value) / 100;
-  tideNow += (want - tideNow) * Math.min(1, dt * (live && $('live').checked ? 0.8 : 2.2));
+  tideNow += (want - tideNow) * Math.min(1, dt * (live ? 0.8 : 2.2));
   return tideNow;
 }
 $('tset').addEventListener('input', () => {

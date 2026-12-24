@@ -35,6 +35,7 @@ const APP = [
   'flights',
   'tide',
   'quality',
+  'panel',
   'menu',
   'positions',
 ];

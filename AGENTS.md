@@ -37,7 +37,8 @@ tools/scene.sh kueste --light # zusätzlich das Licht neu backen (dauert 10 bis 
 - **Shader müssen auf Handys laufen.** Jeder Fragment-Shader beginnt mit `common.glsl` oder `post-common.glsl`, denn dort steht `precision highp sampler2D`. Ohne diese Zeile lesen Handy-GPUs die Tiefe zu ungenau, und der Himmel wird schwarz. `pow()` nie mit negativer Basis aufrufen, das ergibt dort NaN. Beides fällt auf dem PC nicht auf.
 - **Es gibt zwei Fassungen.** `LITE` ist auf Handys und Tablets oder mit Qualität „Mobil“ wahr, im JavaScript wie im GLSL. Vereinfachungen für schwache Geräte immer dahinter setzen, das PC-Bild bleibt unverändert.
 - **Die Engine kennt keine einzelne Szene.** Kein `if (SCENE.id === …)`. Besonderheiten werden als Feld in `SCENES.<id>` beschrieben. Fehlt ein optionales Feld (`falls`, `rail`, `streams`, `tide`, `ground` …), muss die Engine damit umgehen können.
-- **Regler werden zentral gespeichert.** Ein neuer Regler in der Steuerung gehört in `CONTROLS` in `app/settings.js`. Sein Startwert im HTML ist der Standard, auf den das Zurücksetzen führt. Alles andere, was sich der Browser merken soll, läuft über `LS`.
+- **Regler werden zentral gespeichert.** Ein neuer Regler in der Steuerung gehört in `CONTROLS` in `app/settings.js`. Er kommt in einen der Bereiche (`data-tab`) und erscheint mit `data-if="id:wert"` nur, solange er etwas bewirkt. Sein Startwert im HTML ist der Standard, auf den das Zurücksetzen führt. Alles andere, was sich der Browser merken soll, läuft über `LS`.
+- **Die Uhr ist echt, der Himmel ist einstellbar.** `stamp()` ist die wirkliche Zeit für Uhr, Gezeiten und Wetter. `moment()` ist die Tages- und Jahreszeit der Szene und nur für Sonne, Mond und Sterne da.
 - **Symbole brauchen Text.** Knöpfe mit Symbol über `setIcon` und `setTip` anlegen, dann stimmen Vorlesetext, Tooltip und die Beschriftung auf Touch-Geräten.
 - **Szenenwechsel räumt auf.** Listener und Intervalle in `src/engine/` laufen über die dort überdeckten `addEventListener` und `setInterval`, damit `quit()` sie entfernt. Nicht über `window.` umgehen.
 - **Lampen hängen an Nummern.** `scene.json` und `light.png` gehören zusammen. Nach dem Hinzufügen, Entfernen oder Verschieben von Lampen mit `--light` neu backen.
@@ -49,7 +50,7 @@ tools/scene.sh kueste --light # zusätzlich das Licht neu backen (dauert 10 bis 
 
 - Lampen und Fenster leuchten ruhig, nichts flackert. Alles sieht heil und in Betrieb aus.
 - Klänge sind leise, tief und gleichmäßig, passend zum Arbeiten im Hintergrund.
-- Bedienelemente erscheinen nur, solange die Maus bewegt wird.
+- Bedienelemente erscheinen nur, solange die Maus bewegt wird oder ein Bereich geöffnet ist.
 - Raumschiffe verhalten sich wie echte Linienflüge: weit weg, in wahrer Richtung und wahrem Tempo. Flugdaten zeigen sich nur beim Hinsehen.
 - Nasse Flächen sehen nass aus, die Sonne kommt aus der echten Richtung.
 - Bauteile brauchen einen Zweck: Treppen führen irgendwohin, Rohre beginnen und enden, Spuren haben ein Ziel.

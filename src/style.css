@@ -113,10 +113,7 @@ canvas.hit {
 #pan {
   left: 12px;
   bottom: 12px;
-  max-height: calc(100% - 124px);
-  overflow-y: auto;
   width: 290px;
-  padding: 6px 16px 12px;
 }
 #pan header {
   display: flex;
@@ -144,10 +141,6 @@ h1 {
   min-height: 44px;
   gap: 14px;
   cursor: pointer;
-}
-#pan label.r {
-  display: grid;
-  grid-template-columns: 72px 1fr;
 }
 input[type='range'] {
   accent-color: var(--on);
@@ -186,11 +179,6 @@ input[type='checkbox']:checked {
 }
 input[type='checkbox']:checked::after {
   left: 21px;
-}
-#hint {
-  margin: 8px 0 0;
-  color: var(--dim);
-  font-size: 14px;
 }
 #open {
   left: 12px;
@@ -286,9 +274,6 @@ body.idle canvas {
   z-index: 3;
   background: rgba(8, 18, 21, 0.93);
 }
-#pan label.r {
-  grid-template-columns: 88px 1fr;
-}
 select,
 #city {
   width: 100%;
@@ -312,21 +297,6 @@ select,
   border: 0;
   border-radius: 4px;
   cursor: pointer;
-}
-#geo {
-  background: none;
-  border: 0;
-  padding: 0;
-  min-height: 44px;
-  color: var(--on);
-  cursor: pointer;
-  text-align: left;
-}
-#note {
-  margin: 0;
-  color: var(--dim);
-  font-size: 14px;
-  min-height: 1.35em;
 }
 #pan a {
   color: var(--dim);
@@ -361,18 +331,6 @@ select,
 }
 #clock time + p {
   margin-top: 14px;
-}
-#pan h2 {
-  font-size: 17px;
-  font-weight: 600;
-  margin: 14px 0 2px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-#fnote {
-  margin: 2px 0 6px;
-  font-size: 14px;
-  color: var(--dim);
 }
 #fl button {
   display: grid;
@@ -942,5 +900,125 @@ body.glass canvas {
     right: 12px;
     width: auto;
     max-height: 62%;
+  }
+}
+
+/* the settings: head and tabs stay, only the part below scrolls */
+#pan:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+#pan header {
+  flex: none;
+  padding: 6px 16px 0;
+}
+#tabs {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+#tabs .icon {
+  width: auto;
+  color: var(--dim);
+}
+#tabs .icon:hover,
+#tabs .icon[aria-selected='true'] {
+  color: var(--on);
+}
+#tabs .icon[aria-selected='true']::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  background: var(--on);
+}
+#pbody {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px 16px 14px;
+}
+#pan label.r {
+  display: grid;
+  grid-template-columns: 88px 1fr auto;
+  gap: 12px;
+}
+#pan label.r2 {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  gap: 12px;
+}
+#pan output {
+  min-width: 58px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+#pan .small {
+  margin: 0 0 6px;
+  color: var(--dim);
+  font-size: 14px;
+}
+#pan .small:empty {
+  display: none;
+}
+#pan hr {
+  margin: 8px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+#pan .line {
+  display: grid;
+  grid-template-columns: 88px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+}
+#pan .line b {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+#pan .link {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on);
+  text-align: left;
+  cursor: pointer;
+}
+#hint {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 16px;
+  margin: 8px 0 12px;
+}
+#hint dt {
+  color: var(--dim);
+}
+#hint dd {
+  margin: 0;
+}
+@media (hover: hover) {
+  #tabs .icon:nth-child(n + 3)::after {
+    left: auto;
+    right: 0;
+  }
+  #tabs .icon[aria-selected='true']::after {
+    display: none;
+  }
+}
+@media (hover: none) and (pointer: coarse) {
+  #tabs .icon {
+    align-content: center;
+    gap: 3px;
+    height: 52px;
+  }
+  #tabs .icon::after {
+    content: attr(data-short);
+    font-size: 12px;
+    line-height: 1;
   }
 }

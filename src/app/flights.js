@@ -297,19 +297,17 @@ const ROSE = ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten
 function listFlights() {
   const box = $('fl');
   box.textContent = '';
-  if (air.mode === 'off') return fnote('Es fliegen keine Schiffe.');
+  if (air.mode === 'off') return fnote('');
   const n = near(),
     real = n.filter(q => !q.a.local).length;
-  if (air.mode === 'manual') fnote('Starte Schiffe von Hand, mit dem Knopf oder der Taste F.');
+  if (air.mode === 'manual') fnote('');
   else if (!air.fails)
     fnote(
       place
         ? real
-          ? real +
-            (real === 1 ? ' Flug' : ' Flüge') +
-            ' im Umkreis von 74 km. Anklicken richtet den Blick darauf.'
-          : 'Gerade kein Flugverkehr im Umkreis von 74 km.'
-        : 'Für den Flugverkehr fehlt noch ein Ort.',
+          ? real + (real === 1 ? ' Flug' : ' Flüge') + ' in der Nähe, anklicken zum Ansehen'
+          : 'Gerade kein Flug in der Nähe'
+        : 'Dafür fehlt noch ein Ort.',
     );
   for (const { a, s } of n.slice(0, 7)) {
     const b = document.createElement('button'),
@@ -433,6 +431,7 @@ $('place').onsubmit = async e => {
     const p = { lat: r.latitude, lon: r.longitude, name: r.name, tz: r.timezone };
     LS.set({ place: p });
     $('city').value = '';
+    editPlace(false);
     $('wx').value = 'live';
     saveSettings();
     setPlace(p);
@@ -473,6 +472,9 @@ document.addEventListener('visibilitychange', () => {
     ui = e => e.target.closest?.('.ui'),
     busy = () =>
       held ||
+      // an open panel stays, and with it everything else
+      panelOpen() ||
+      !$('views').hidden ||
       (/^(text|select-one)$/.test(document.activeElement?.type || '') &&
         !!document.activeElement.closest('.ui'));
   const rest = ms => {

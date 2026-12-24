@@ -19,6 +19,7 @@ function saveSettings() {
     if (v !== DEFAULTS[id]) ui[id] = v;
   }
   LS.set({ ui });
+  fitPanel();
 }
 {
   const o = LS.get();
@@ -47,6 +48,8 @@ function resetAll(withPositions) {
   LS.clear();
   LS.set({ scene: SCENE.id, views });
   for (const id of CONTROLS) writeControl($(id), DEFAULTS[id]);
+  fitPanel();
+  editPlace(false);
   $('air').onchange();
   $('snd').onchange?.();
   allLampsOn?.();

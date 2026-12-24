@@ -13,10 +13,30 @@ const fail = t => {
   $('pan').hidden = $('deep').hidden = $('top').hidden = $('pad').hidden = true;
 };
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const HINT = matchMedia('(pointer:coarse)').matches
-  ? 'Wischen zum Umsehen. Lampe oder Fenster antippen schaltet sie samt Lichtschein aus und ein. Lange drücken öffnet das Fernglas.'
-  : 'Ziehen zum Umsehen, WASD zum Fliegen, Q und E für ab und auf, Umschalt für schneller. Klick auf eine Lampe oder ein Fenster schaltet sie samt Lichtschein aus und ein. F startet ein Raumschiff, ein Rechtsklick öffnet das Fernglas. H blendet die Bedienung aus.';
-$('hint').textContent = HINT;
+const KEYS = matchMedia('(pointer:coarse)').matches
+  ? [
+      ['Wischen', 'umsehen'],
+      ['Zwei Finger', 'vor und zurück'],
+      ['Antippen', 'Lampe oder Fenster schalten'],
+      ['Lang drücken', 'Fernglas'],
+    ]
+  : [
+      ['Ziehen', 'umsehen'],
+      ['W A S D', 'fliegen'],
+      ['Q E', 'ab und auf'],
+      ['Umschalt', 'schneller'],
+      ['Klick', 'Lampe oder Fenster schalten'],
+      ['Rechtsklick', 'Fernglas'],
+      ['F', 'Raumschiff starten'],
+      ['H', 'Bedienung ausblenden'],
+    ];
+for (const [k, t] of KEYS) {
+  const a = document.createElement('dt'),
+    b = document.createElement('dd');
+  a.textContent = k;
+  b.textContent = t;
+  $('hint').append(a, b);
+}
 // look-at helper: yaw 0 looks along +z
 let VIEWS = SCENE.views;
 // walk: terrace, stairs, footbridge, house, passage, tunnel

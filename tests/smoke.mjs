@@ -162,6 +162,19 @@ try {
     const after = await state();
     expect('own position kept', after.rows[0] === 'Test' && after.flow === '11');
     expect('given position hidden', !after.rows.includes(before.rows[0]));
+    // a set time of day moves the sun, not the clock; controls without effect are hidden
+    const clock = () => menu.evaluate(() => document.getElementById('ct').textContent);
+    const real = await clock();
+    await menu.locator('#tod').evaluate(input => {
+      input.value = 185;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      window.T.step(0.05, 0);
+      window.T.clock();
+    });
+    const shown = await menu.evaluate(() => document.getElementById('todv').textContent);
+    const later = await clock();
+    expect('time of day', shown === '3:05' && later !== '03:05' && later.slice(0, 2) === real.slice(0, 2));
+    expect('hidden volume', await menu.evaluate(() => document.getElementById('vol').parentElement.hidden));
     await press('#reset');
     await press('#resetOwn');
     await press('#resetYes');

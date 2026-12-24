@@ -233,18 +233,3 @@ $('dep').oninput = () => {
   fly = null;
   tgtY = +$('dep').value;
 };
-const panel = v => {
-  document.body.classList.toggle('open', v);
-  $('deep').style.visibility = v ? 'hidden' : '';
-  $('pan').hidden = !v;
-  $('open').hidden = v;
-};
-$('shut').onclick = () => {
-  panel(false);
-  $('open').focus();
-};
-$('open').onclick = () => {
-  panel(true);
-  $('shut').focus();
-};
-panel(false);

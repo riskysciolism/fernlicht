@@ -18,11 +18,11 @@ Interaktive 3D-Szenen im Browser, gemacht, um sie beim Arbeiten im Hintergrund l
 | F | Raumschiff von Hand starten |
 | H | Bedienung ausblenden |
 
-Die Leiste links oben führt zu Szenen, Positionen, Rundgang und Vollbild. Unter **Positionen** speicherst du deinen jetzigen Standpunkt unter eigenem Namen, löschst eigene wieder und blendest vorgegebene aus. Positionen und Einstellungen merkt sich der Browser. Unter **Steuerung → Zurücksetzen** geht es zurück auf Standard, wahlweise mit oder ohne deine eigenen Positionen.
+Die Leiste links oben führt zu Szenen, Positionen, Rundgang und Vollbild. Unter **Positionen** speicherst du deinen jetzigen Standpunkt unter eigenem Namen, löschst eigene wieder und blendest vorgegebene aus. Positionen und Einstellungen merkt sich der Browser. Unter **Steuerung → Hilfe** geht es zurück auf Standard, wahlweise mit oder ohne deine eigenen Positionen.
 
 Mit `#szene=kueste` oder `#szene=schacht` an der Adresse öffnet sich direkt eine bestimmte Szene.
 
-Handys und Tablets bekommen automatisch eine leichtere Fassung. Unter „Steuerung → Qualität“ lässt sie sich mit „Mobil“ auch auf schwachen Rechnern einschalten oder mit „Hoch“ auf einem starken Tablet abschalten.
+Handys und Tablets bekommen automatisch eine leichtere Fassung. Unter „Steuerung → Bild und Ton“ lässt sie sich mit „Mobil“ auch auf schwachen Rechnern einschalten oder mit „Hoch“ auf einem starken Tablet abschalten.
 
 ## Lokal starten
 

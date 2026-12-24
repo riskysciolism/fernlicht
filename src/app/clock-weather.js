@@ -179,7 +179,7 @@ const off = (ms, tz) => {
   );
   return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(ms / 6e4) * 6e4;
 };
-// the moment the scene shows: now, or the date and time set by hand
+// the moment the sky of the scene shows: now, or the time of day and season set by hand
 let simKey = '',
   simMs = 0;
 function moment() {
@@ -217,6 +217,12 @@ function sunNow() {
           864e5,
       );
     }
+    $('todv').textContent = `${l.getUTCHours()}:${String(l.getUTCMinutes()).padStart(2, '0')}`;
+    $('doyv').textContent = l.toLocaleDateString('de-DE', {
+      timeZone: 'UTC',
+      day: 'numeric',
+      month: 'short',
+    });
     const a = Math.round(Math.abs(q.alt));
     $('sunT').textContent =
       q.alt > -0.8
@@ -249,19 +255,20 @@ const note = t => ($('note').textContent = t);
 let shownC = '';
 function clock() {
   const tz = zone(),
-    live = $('live').checked,
-    d = new Date(moment()),
+    // always the real time; the sliders only move the light of the scene
+    d = new Date(stamp()),
     f = o => new Intl.DateTimeFormat('de-DE', { timeZone: tz, ...o }).format(d);
   const t = f({ hour: '2-digit', minute: '2-digit', hour12: false }),
-    dt = f({ weekday: 'long', day: 'numeric', month: 'long' }) + (live ? '' : ', eingestellt');
+    dt = f({ weekday: 'long', day: 'numeric', month: 'long' });
   const wv = $('wx').value;
   const w =
     wv !== 'live'
-      ? NAMES[wv].replace(/^./, c => c.toUpperCase()) + ', manuell gewählt'
+      ? NAMES[wv].replace(/^./, c => c.toUpperCase()) + ', eingestellt'
       : [place?.name, met && Math.round(met.temp) + ' °C', met && NAMES[met.code]]
           .filter(Boolean)
           .join(', ')
           .replace(/-(?=\d)/, '−');
+  $('pname').textContent = place?.name ?? 'noch keiner';
   const k = t + dt + w;
   if (k === shownC) return;
   shownC = k;
@@ -297,19 +304,15 @@ async function weather() {
     env.wx = -Math.sin(a) * v;
     env.wz = -Math.cos(a) * v;
     note(
-      'Stand ' +
+      'Wetter von ' +
         new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: met.tz }).format(
           new Date(stamp()),
         ) +
-        ' Uhr, wird alle 10 Minuten erneuert.',
+        ' Uhr',
     );
   } catch (e) {
     if (me === turn)
-      note(
-        met
-          ? 'Wetter gerade nicht erreichbar, letzter Stand bleibt.'
-          : 'Wetter gerade nicht erreichbar. Uhrzeit und Sonnenstand laufen weiter.',
-      );
+      note(met ? 'Wetter gerade nicht erreichbar, letzter Stand bleibt.' : 'Wetter gerade nicht erreichbar.');
   }
   clock();
 }
@@ -347,11 +350,11 @@ function locate(first) {
   const no = async why => {
     if (first) {
       const n = await guess();
-      if (n) note(why + ' Ich nutze ' + n + ' nach deiner Zeitzone. Gib sonst unten einen Ort ein.');
+      if (n) note(why + ' Ort nach deiner Zeitzone gewählt.');
       else note(why + ' Gib einen Ort ein.');
     } else note(why + ' Gib einen Ort ein.');
   };
-  if (!navigator.geolocation) return no('Der Browser gibt keinen Standort frei.');
+  if (!navigator.geolocation) return no('Kein Standort verfügbar.');
   navigator.geolocation.getCurrentPosition(
     p => {
       LS.set({ place: null });
@@ -362,7 +365,7 @@ function locate(first) {
         tz: myTz,
       });
     },
-    () => no('Der Standort wurde nicht freigegeben.'),
+    () => no('Standort nicht freigegeben.'),
     { timeout: 15000, maximumAge: 6e5 },
   );
 }
