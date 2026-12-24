@@ -65,6 +65,9 @@ void main() {
   vec3 n = normalize(Nn);
   int m = int(ex.x + .5);
   if (m == 6) m = 1;
+  // 12: painted metal, cleaner than bare steel
+  bool paint = m == 12;
+  if (paint) m = 1;
   vec3 V = normalize(eye - P);
   if (m == 9 || m == 10) {
     o = vec4(vc.rgb * (m == 9 ? 1. : step(.90, fract(T * .75)) + .02), 1.6);
@@ -99,6 +102,49 @@ void main() {
     o = vec4(vc.rgb * vec3(.95, .50, .32) * k * on + fluence(P + n * 2.) * fre * .03, ship * 1.6);
     return;
   }
+  // 13: cab glass. The look inside is worked out in the vehicle's own coordinates, the sky mirrors on top
+  if (m == 13) {
+    vec3 L = Lp, d = vec3(-V.x * vc.g + V.z * vc.r, -V.y, -V.x * vc.r - V.z * vc.g);
+    vec3 b0 = vec3(-1.46, 2.2, 2.0), b1 = vec3(1.46, 4.12, 5.05), iv = 1. / (d + vec3(1e-5)),
+         t1 = max((b0 - L) * iv, (b1 - L) * iv);
+    float te = min(t1.x, min(t1.y, t1.z));
+    vec3 q = L + d * te, c = vec3(.030, .032, .035);
+    if (te == t1.z) {
+      // back wall with its window, or straight out through the panes in front
+      vec2 w = abs(q.xy - vec2(0, 3.45)) - vec2(.62, .27);
+      c = d.z < 0. ? mix(vec3(.028), vec3(.20, .23, .25) * uLight.y, smoothstep(.03, -.01, max(w.x, w.y)))
+                   : vec3(.16, .19, .21) * uLight.y;
+    } else if (te == t1.x)
+      c = q.z > 3.02 && q.z < 4.2 && q.y > 2.95 ? vec3(.15, .18, .20) * uLight.y : vec3(.034);
+    if (te == t1.y && d.y > 0.)
+      c = abs(abs(q.x) - .62) < .05 && abs(q.z - 4.2) < .22 ? vec3(1.6, 1.5, 1.35) * uLight.x : vec3(.040);
+    c += vec3(.20, .062, .010) * uLight.x * mix(1., .38, min(1., uLight.y)) * (.35 + .65 * smoothstep(2.2, 4.1, q.y)) * smoothstep(1.8, 5., q.z);
+    // dashboard, wheel and two seats stand in the way
+    float td = (2.93 - L.y) * iv.y;
+    vec3 k = L + d * td;
+    if (td > 0. && td < te && k.z > 4.35 && abs(k.x) < 1.4)
+      c = vec3(.018, .019, .021) + vec3(.05, .017, .003) * uLight.x * smoothstep(4.4, 5., k.z);
+    float ts = (3.35 - L.z) * iv.z;
+    k = L + d * ts;
+    if (ts > 0. && ts < te) {
+      vec2 s1 = vec2(abs(k.x) - .72, k.y - 3.02);
+      float back = length(max(abs(s1) - vec2(.17, .42), 0.)) - .09,
+            head = length(max(abs(s1 - vec2(0, .68)) - vec2(.08, .05), 0.)) - .06, sm = min(back, head);
+      if (sm < 0.) c = vec3(.016, .017, .019) + vec3(.045, .016, .003) * uLight.x * smoothstep(-.12, 0., sm);
+    }
+    float tw = (4.22 - L.z) * iv.z;
+    k = L + d * tw;
+    if (tw > 0. && tw < te && abs(length(k.xy - vec2(.66, 3.10)) - .20) < .022) c = vec3(.012);
+    vec3 r = reflect(-V, n);
+    float f = .05 + .95 * pow(1. - max(0., dot(n, V)), 5.), up = smoothstep(-.12, .30, r.y);
+    float cl2 = texture(N, r.xz / (abs(r.y) + .35) * .11).r;
+    vec3 sk = FL * uLight.y * mix(vec3(.55, .52, .50), vec3(1.2, 1.1, 1.05) * (.62 + 1.1 * (cl2 - .3)), up) +
+              fluence(P + n * 1.5) * .05;
+    o = vec4(c * (1. - f) * .85 + sk * min(1., f * 1.3 + .07) +
+                 sunC * pow(max(0., dot(r, sunD)), 420.) * 2.,
+             0);
+    return;
+  }
   vec3 al = vc.rgb;
   float wet = 0., sh = 30.;
   vec3 B0, B1;
@@ -131,11 +177,11 @@ void main() {
   } else if (abs(Ln.z) > .5) {
     B0 = X;
     B1 = Y;
-    s = vec2(Lp.x + ${SCENE.crust?'dot(ce,X)':'R'}, Lp.y + ce.y + ${SCENE.crust?'0.':'ex.z*7.'});
+    s = vec2(Lp.x + ${SCENE.crust ? 'dot(ce,X)' : 'R'}, Lp.y + ce.y + ${SCENE.crust ? '0.' : 'ex.z*7.'});
   } else if (abs(Ln.x) > .5) {
     B0 = Z;
     B1 = Y;
-    s = vec2(Lp.z + ${SCENE.crust?'dot(ce,Z)':'R'}, Lp.y + ce.y);
+    s = vec2(Lp.z + ${SCENE.crust ? 'dot(ce,Z)' : 'R'}, Lp.y + ce.y);
   } else {
     B0 = X;
     B1 = Z;
@@ -159,6 +205,10 @@ void main() {
     float big = (m == 1) ? .35 : 1.;
     n = normalize(n + (B0 * nn.x + B1 * nn.y) * big);
     float tone = mix(1., g1.b * 2., .85 * big) * mix(1., g2.b * 2., .6);
+    if (paint) {
+      tone = mix(1., tone, .30);
+      n = normalize(mix(n, normalize(Nn), .72));
+    }
     al *= tone;
     if (ds < (LITE == 1 ? 16. : 34.)) {
       float nf = 1. - ds / (LITE == 1 ? 16. : 34.);
@@ -167,29 +217,32 @@ void main() {
       vec2 q2 = s * .17;
       e += texture(N, q2).g - vec2(texture(N, q2 + vec2(.006, 0)).g, texture(N, q2 + vec2(0, .006)).g);
       n = normalize(n + (B0 * e.x + B1 * e.y) * 1.15 * nf);
-      al *= 1. + (texture(N, s * .83).b - .5) * .7 * nf;
+      al *= 1. + (texture(N, s * .83).b - .5) * (paint ? .22 : .7) * nf;
     }
     float f = texture(N, s * .012 + .2).r, st = texture(N, vec2(s.x * .045, s.y * .0032 + .3)).g,
-             st2 = texture(N, vec2(s.x * .16, s.y * .008)).r, fi = texture(N, s * .11).b;
+          st2 = texture(N, vec2(s.x * .16, s.y * .008)).r, fi = texture(N, s * .11).b;
     bool side = abs(Nn.y) < .75;
-    al *= .55 + .9 * f;
-    if (side) {
-      al *= ${SCENE.crust?'.66+.48':'.42+.9'} * smoothstep(.30, .68, st);
-      al = mix(al, al * ${SCENE.crust?'1.25+.01':'1.7+.02'}, smoothstep(.60, .78, st2) * .6);
+    al *= paint ? .86 + .28 * f : .55 + .9 * f;
+    if (side && !paint) {
+      al *= ${SCENE.crust ? '.66+.48' : '.42+.9'} * smoothstep(.30, .68, st);
+      al = mix(al, al * ${SCENE.crust ? '1.25+.01' : '1.7+.02'}, smoothstep(.60, .78, st2) * .6);
     }
-    float rs = smoothstep(.57, .72, (side ? st2 : fi) * .55 + f * .45) * (ship > .5 ? .22
-                                                                          : m == 1  ? .9
-                                                                                    : ${SCENE.rust.toFixed(2)});
+    float rs =
+        smoothstep(.57, .72, (side ? st2 : fi) * .55 + f * .45) * (ship > .5 ? .22
+                                                                   : paint   ? .16
+ : m == 1  ? .9
+                                                                             : ${SCENE.rust.toFixed(2)});
     al = mix(al, vec3(.20, .085, .035) * (.5 + fi), rs);
     if (ship < .5)
-      al *= mix(vec3(.80, 1., 1.06), vec3(${SCENE.rust<.3?'1.0,1.,.98':'1.07,1.,.90'}), smoothstep(.35, .65, texture(N, s * .006 + .6).g));
+      al *= mix(vec3(.80, 1., 1.06), vec3(${SCENE.rust < .3 ? '1.0,1.,.98' : '1.07,1.,.90'}),
+                smoothstep(.35, .65, texture(N, s * .006 + .6).g));
     // seams, rivets and formwork: cut into the surface where you are close enough to see them
     {
       float big2 = ex.z == 9.   ? step(.6, Lp.x) * 9.
                    : ex.z == 8. ? 9.
                                 : max(ha.x, max(ha.y, ha.z)),
             nr2 = smoothstep(60., 18., ds) * smoothstep(.05, .012, fp) * step(1.3, big2);
-      if (nr2 > .01 && ship < .5 && m != 8 && m != 4) {
+      if (nr2 > .01 && ship < .5 && m != 8 && m != 4 && !paint) {
         bool mt = m == 1;
         vec2 cell = mt ? vec2(1.9, 1.15) : vec2(3.1, 1.55), g = s / cell + .13;
         g.x += .5 * mod(floor(g.y), 2.);
@@ -216,7 +269,7 @@ void main() {
       vec2 e = abs(Ln.z) > .5 ? ha.xy - abs(Lp.xy) : abs(Ln.x) > .5 ? ha.zy - abs(Lp.zy) : ha.xz - abs(Lp.xz);
       float ed = min(e.x, e.y);
       if (ex.z == 8.) ed = min(min(Ln.x, Ln.y - Ln.x), min(Ln.z, Lp.z - Ln.z));
-      al *= ${SCENE.crust?'.86+.14':'.55+.45'} * smoothstep(0., .35, ed);
+      al *= ${SCENE.crust ? '.86+.14' : '.55+.45'} * smoothstep(0., .35, ed);
       al *=
           1. + .5 * (1. - smoothstep(.03, .03 + max(.07, fwidth(ed) * 1.5), ed)) * smoothstep(110., 25., ds);
     }
@@ -232,7 +285,20 @@ void main() {
     float wr = smoothstep(.36, .52, texture(N, s * .09).r * .6 + texture(N, s * .31).g * .4);
     al = mix(al, pa.rgb * .62, pa.a * wr);
   }
-  if (ship < .5) special(P, Nn, flow, al, wet);
+  if (paint) {
+    // faded blocks of the old camouflage on light paint, scuffed edges, road dirt and snow dust from below
+    float lt = smoothstep(.30, .46, vc.g);
+    vec2 g = floor(s * vec2(2.6, 3.4) + .5);
+    float bl = texture(N, g * .0371 + .13).r * .6 + texture(N, g * .091).g * .4;
+    al *= 1. - lt * .20 * smoothstep(.575, .60, bl);
+    float sc = texture(N, s * .37).g * .6 + texture(N, s * 1.7).b * .4, low2 = smoothstep(3.4, 1.0, P.y);
+    al = mix(al, mix(al * 1.6 + .012, vec3(.30, .32, .34), lt), .35 * smoothstep(.60, .70, sc) * (1. - lt * .6));
+    al = mix(al, al * vec3(.62, .59, .55),
+             lt * smoothstep(.50, .75, texture(N, vec2(s.x * .33, s.y * .05)).r) * .5);
+    al = mix(al, vec3(.62, .67, .72), low2 * smoothstep(.46, .72, sc) * mix(.13, .5, lt));
+    wet = max(wet * .5, .10);
+  } else if (ship < .5)
+    special(P, Nn, flow, al, wet);
   float ins = indoor(P);
   vec3 u = uvw(P + Nn * mix(1.5, 1.05, ins));
   vec4 a = texture(L1, u), b = texture(L2, u);
@@ -269,7 +335,7 @@ void main() {
   }
   {
     float pack = max(uW.z, CRUST * (1. - sprayAt(P, 1.))) *
-                 (CRUST > 0. && m == 1 ? step(.55, min(ha.x, ha.z)) * .8 : 1.);
+                 (paint ? mix(.30, .62, smoothstep(.10, .4, vc.g)) : CRUST > 0. && m == 1 ? step(.55, min(ha.x, ha.z)) * .8 : 1.);
     if (pack > .01 && m != 5) {
       float pile =
           smoothstep(.45, .85,
@@ -285,7 +351,7 @@ void main() {
   if (ship > .5) {
     float far2 = smoothstep(.2, .4, length(P - eye) / FAR);
     lc *= 1. - far2;
-    fc = mix(fc, FL * ${(SCENE.sky.k<1?14:26).toFixed(1)} * max(uLight.y, .10), far2);
+    fc = mix(fc, FL * ${(SCENE.sky.k < 1 ? 14 : 26).toFixed(1)} * max(uLight.y, .10), far2);
     fd = mix(fd, vec3(0, .55, 0), far2);
     ld = mix(ld, vec3(0, .02, 0), far2);
     gc *= 1. - far2;
@@ -304,7 +370,7 @@ void main() {
   float fre = .04 + .96 * pow(1. - max(0., dot(n, V)), 5.);
 #define SP(c, d, l) (c) * l* pow(max(0., dot(n, normalize(normalize(d) + V))), sh)
   vec3 S = (SP(lc, ld, l1) + SP(fc, fd, f1) + SP(gc, gd, 1.) + SP(sc, sunD, 1.)) * min(sh + 8., 90.) * .04 *
-           (.02 + wet * .26 + (m == 1 ? .07 : .012) * (1. - smoothstep(.2, .7, al.r - al.b + .25)));
+           (.02 + wet * .26 + (paint ? .03 : m == 1 ? .07 : .012) * (1. - smoothstep(.2, .7, al.r - al.b + .25)));
   vec3 Rf = reflect(-V, n);
   {
     float mir = max(pud, film * .35);
@@ -316,7 +382,7 @@ void main() {
       env0 = mix(env0, h.rgb, h.a);
     }
     S += env0 * min(1., (m == 5 ? fre : .20 + fre * 1.5)) *
-         max(mir, max(wet * .4, m == 1 ? .30 * float(ship < .5) : .05));
+         max(mir, max(wet * .4, paint ? .11 : m == 1 ? .30 * float(ship < .5) : .05));
     S = min(S, vec3(7));
   }
   o = vec4(

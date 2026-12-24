@@ -79,7 +79,7 @@ void grit() {
   LOD = false;
   // ---- lamps along the ways, all fed from the machine house
   {
-    float L[][3] = {{-2.6f, 58, 2.1f},   {1.2f, 78, 2.1f},    {31.5f, 91, 2.6f}, {-13.2f, 92, 2.3f},
+    float L[][3] = {{-2.6f, 58, 2.1f},   {3.4f, 80, 2.1f},    {31.5f, 91, 2.6f}, {-13.2f, 92, 2.3f},
                     {-14.5f, 110, 2.3f}, {-11.5f, 134, 2.6f}, {29.5f, 106, 1.9f}};
     V prev(-.5f, 1.9f, 103);
     int o[] = {3, 4, 5};

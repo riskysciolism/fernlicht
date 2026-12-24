@@ -147,24 +147,25 @@ const solids = (() => {
   return { a, list: out, n: nq * 2 };
 })();
 function drawSolids(e) {
-  gl.bindVertexArray(solids.a);
   gl.vertexAttrib4f(4, 0, 8, 0, 1);
   const Z = e && B,
     kx = Z && Math.hypot(1, B.tx),
-    ky = Z && Math.hypot(1, B.ty);
-  for (const q of solids.list) {
-    if (Z) {
+    ky = Z && Math.hypot(1, B.ty),
+    seen = q => {
+      if (!Z) return true;
       const v = [q.c[0] - e[0], q.c[1] - e[1], q.c[2] - e[2]],
         w = dot(v, B.f);
-      if (
-        w < -q.r ||
-        Math.abs(dot(v, B.r)) > w * B.tx + q.r * kx ||
-        Math.abs(dot(v, B.uq)) > w * B.ty + q.r * (ky + Math.abs(B.ts))
-      )
-        continue;
-    }
-    gl.drawElements(gl.TRIANGLES, q.n, gl.UNSIGNED_INT, q.first * 4);
-  }
+      return (
+        w >= -q.r &&
+        Math.abs(dot(v, B.r)) <= w * B.tx + q.r * kx &&
+        Math.abs(dot(v, B.uq)) <= w * B.ty + q.r * (ky + Math.abs(B.ts))
+      );
+    };
+  gl.bindVertexArray(solids.a);
+  for (const q of solids.list) if (seen(q)) gl.drawElements(gl.TRIANGLES, q.n, gl.UNSIGNED_INT, q.first * 4);
+  if (!meshes) return;
+  gl.bindVertexArray(meshes.a);
+  for (const q of meshes.list) if (seen(q)) gl.drawArrays(gl.TRIANGLES, q.first, q.n);
 }
 
 // every voxel knows its three strongest lamps and their shares, so one lamp's light can be taken out

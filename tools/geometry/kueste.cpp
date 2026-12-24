@@ -1,6 +1,7 @@
 // Scene "kueste": three concrete towers on a winter coast.
-#include "kueste_wear.hpp"
+#include "kueste_crawler.hpp"
 #define HAS_GROUND
+#define HAS_MESHES
 void scene() {
   R r{24121224};
   for (int i = 0; i < 9; i++) r();
@@ -109,24 +110,6 @@ void scene() {
     lb(Q, -.4f, 9.4f, -.4f, 8.4f, 7, 7.5f, CONC, dk);
     lamp(Q.at(4.2f, -1.4f, 3.6f), V(1, .215f, .032f), 50);
     lb(Q, 3.9f, 4.5f, -.5f, -.2f, 5.8f, 6, GLOW, V(0), OR * V(18));
-    // crawler left beside the wall
-    TW C{V(-4.9f, 0, 89.5f), H.w, H.u * V(-1), 0, 7, 3, 3};
-    C.yaw = atan2f(-C.u.z, C.u.x);
-    float y = ground(-6.4f, 92.5f) + .03f;
-    lb(C, 0, 6.4f, 0, .7f, y, y + 1.1f, METAL, V(.04f));
-    lb(C, 0, 6.4f, 2.5f, 3.2f, y, y + 1.1f, METAL, V(.04f));
-    for (int i = 0; i < 6; i++)
-      for (float b : {-.05f, 3.0f})
-        cyl(C.at(.6f + i * 1.05f, b, y + .45f), C.at(.6f + i * 1.05f, b + .25f, y + .45f), .42f, METAL, me);
-    lb(C, .2f, 6.2f, .5f, 2.7f, y + .8f, y + 1.7f, METAL, ru);
-    lb(C, .6f, 2.7f, .6f, 2.6f, y + 1.7f, y + 3.3f, METAL, V(.14f, .10f, .05f));
-    lb(C, .55f, .62f, .8f, 2.4f, y + 2.3f, y + 3.1f, WIN, V(0), OR * V(.8f));
-    lb(C, 3.2f, 6, .7f, 2.5f, y + 1.7f, y + 2.5f, METAL, me);
-    cap(C.at(3, 2.3f, y + 2), C.at(3, 2.3f, y + 4), .07f, METAL, me);
-    for (float b : {.9f, 2.3f}) {
-      cap(C.at(-.05f, b, y + 1.3f), C.at(.02f, b, y + 1.3f), .14f, GLOW, V(0), V(1, .7f, .4f) * V(20));
-    }
-    lamp(C.at(-1.2f, 1.6f, y + 1.3f), V(1, .62f, .3f), 20, 2);
     for (int i = 0; i < 16; i++) {
       float a = -9 + r() * 30, b = -6 + r() * 4.5f, w = .3f + r() * .7f;
       V p = H.at(a, b, 0);
@@ -193,7 +176,7 @@ void scene() {
   for (int i = 0; i < 1500; i++) {
     float z = 2 + powf(r(), 1.6f) * 110, x = shoreX(z) - 14 * r() * r() + r() * 52;
     float q = r();
-    if (polyD(TRK, x, z) < 2.4f || polyD(CRW, x, z) < 2.2f) continue;
+    if (polyD(TRK, x, z) < 2.4f || polyD(CRW, x, z) < 3.4f) continue;
     if (x > 0 && x < 22 && z > 97) continue;
     float g = ground(x, z);
     float s = .03f + .17f * q * q * q * q * q * q;
@@ -206,6 +189,7 @@ void scene() {
                  V(.035f, .038f, .042f) * V(.7f + r()), V(0)});
   }
   grit();
+  crawler();
 }
 
 // ===================== light volume (see bake.cpp) =====================

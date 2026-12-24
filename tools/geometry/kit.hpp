@@ -13,6 +13,7 @@
 #include <vector>
 #include <algorithm>
 #include <thread>
+#include <array>
 #include <atomic>
 #include <cstdint>
 using namespace std;

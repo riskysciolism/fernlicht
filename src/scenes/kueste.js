@@ -31,7 +31,7 @@ SCENES.kueste = {
       [-3.6, -2.8, 1.5, 0],
     ],
   ],
-  // who left the marks: lorries from the coast road to the gate under the lift, turning on the forecourt; the crawler to the pad under the crane; one walker to the service door
+  // who left the marks: lorries from the coast road to the gate under the lift, turning on the forecourt; the crawler to the pad under the crane and back to where it stands now; one walker to the service door
   tracks: (() => {
     const gate = [24.2, 107.5],
       road = [
@@ -186,6 +186,7 @@ SCENES.kueste = {
     Überblick: { x: 0, y: 3.05, z: 0, yaw: 0, pitch: 0.4154 },
     Brandung: look(-16, 1.9, 34, -75, 3.5, 176),
     Diensttür: lookT(T1(-11, 16, 3.9), T1(0, 35.4, 4.5)),
+    Raupenfahrzeug: look(-6.9, 3.5, 64.9, -1.9, 2.75, 76.4),
     Schacht: { ...lookT(T1(11.5, 39.5, 3.9), T1(20.5, 31, 17)), cut: 1 },
     Kammer: { ...lookT(T1(7.4, 43.0, 14.67 + 1.62), T1(2.0, 40.0, 14.67 + 1.0)), cut: 1 },
     Gleishalle: { ...lookT(T1(33, 63.5, 81), T1(-20, 56, 82)), cut: 1 },

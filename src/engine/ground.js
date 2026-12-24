@@ -131,9 +131,12 @@ if (SCENE.ground) {
       const belts = (p, a) => {
         const q = curve(p);
         for (const s of [-1, 1]) {
-          const r = side(q, s * 1.28);
-          line(r, 0.72, `rgba(70,60,0,${a})`);
-          line(r, 0.7, `rgba(50,150,0,${a})`, [0.16, 0.14]);
+          const r = side(q, s * 1.79);
+          // two rows of cleats with a ridge between them, loose snow pushed out at the sides
+          line(r, 1.2, `rgba(34,60,0,${a})`);
+          for (const t of [-0.31, 0.31]) line(side(r, t), 0.5, `rgba(26,170,0,${a})`, [0.12, 0.135]);
+          for (const t of [-0.64, 0.64])
+            line(side(r, t, 0.03), 0.09, `rgba(0,120,0,${a * 0.7})`, [0.22, 0.05]);
         }
       };
       const walk = (p, a) => {

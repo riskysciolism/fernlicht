@@ -45,6 +45,7 @@ const ENGINE = [
   'volumes',
   'programs',
   'geometry',
+  'meshes',
   'solids',
   'lamps',
   'ships',

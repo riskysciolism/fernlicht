@@ -20,6 +20,8 @@ float shoreX(float z) {
   return -11.5f - .065f * z - (z > 150 ? (z - 150) * .45f : 0) + 1.6f * sinf(z * .045f) +
          .8f * sinf(z * .13f + 1);
 }
+// where the crawler stands: middle of the vehicle and the direction it faces
+const V CRAWLER_AT(-2.35f, 0, 77.6f), CRAWLER_TO(.2819f, 0, -.9594f);
 float ground(float x, float z) {
   float d = x - shoreX(z);
   float h = d < 0 ? d * .045f : d * .050f - .0004f * d * d;
@@ -37,6 +39,13 @@ float ground(float x, float z) {
   float k = ss(9, 3, rd) * ss(-40, 10, z) * ss(108, 85, z);
   h = h + (min(h, 1.0f + .004f * z) - h) * k;
   if (z > 86 && x > -14) h = h + (1.9f - h) * ss(86, 100, z) * ss(-14, 0, x) * ss(70, 20, D);
+  {
+    // pressed level under the crawler
+    V q(x - CRAWLER_AT.x, 0, z - CRAWLER_AT.z);
+    float a = max(0.f, fabsf(dot(q, CRAWLER_TO)) - 5.6f),
+          b = max(0.f, fabsf(q.x * CRAWLER_TO.z - q.z * CRAWLER_TO.x) - 2.6f);
+    h = h + (.86f - h) * ss(5, .5f, hypotf(a, b));
+  }
   // towards the rim of the map the land runs out evenly
   float h0 = d < 0 ? max(-10.8f, d * .045f) : min(1.45f, d * .050f - .0004f * min(d, 45.f) * min(d, 45.f));
   if (d > 45) h0 = 1.45f;

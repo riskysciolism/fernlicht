@@ -51,11 +51,14 @@ Das Raster ist im Schacht gleichmäßig (`volume.min`, `volume.size`), an der K�
 
 `scene.json` enthält:
 
-- `p`: Grundkörper `[Form, Material, ax,ay,az, bx,by,bz, Radius, r,g,b, Drehung, Neigung, Lampennummer, verdeckt?]`. Form 0 ist ein Quader von a bis b, 1 eine Kapsel oder ein Zylinder, 2 ein gedrehter Quader mit Mitte a und halber Größe b. Materialien: 0 Beton, 1 Metall, 2 Fenster, 3 Leuchtkörper, 4 Nasses, 6 Seil im Wind, 7 Warnleuchte, 8 Schild. „Verdeckt“ heißt: zählt nur noch für Kollision und Anklicken, weil ein glatter Körper ihn ersetzt.
+- `p`: Grundkörper `[Form, Material, ax,ay,az, bx,by,bz, Radius, r,g,b, Drehung, Neigung, Lampennummer, verdeckt?]`. Form 0 ist ein Quader von a bis b, 1 eine Kapsel oder ein Zylinder, 2 ein gedrehter Quader mit Mitte a und halber Größe b. Materialien: 0 Beton, 1 Metall, 2 Fenster, 3 Leuchtkörper, 4 Nasses, 6 Seil im Wind, 7 Warnleuchte, 8 Schild, 12 Lack, 13 Kabinenglas. „Verdeckt“ heißt: zählt nur noch für Kollision und Anklicken, weil ein glatter Körper ihn ersetzt.
 - `s`: glatte, um eine Achse gedrehte Profile
+- `m`: facettierte Körper als Dreiecke, je Teil einmal gespeichert und mit `at` an seine Plätze gesetzt (das Laufwerk der Raupe viermal)
 - `g`: Höhenkarte des Bodens, falls die Szene offenes Gelände hat
 
 Erzeugt wird das aus `tools/geometry/<id>.cpp`. Der Baukasten steht in `kit.hpp`: `box`, `cap`, `cyl`, `ob` (gedrehter Quader), `turn` (glatter Körper), `lamp` (gehört zum zuletzt gebauten Leuchtkörper). Einheit ist Meter, y zeigt nach oben. Übersetzt wird absichtlich ohne `-ffast-math`, damit dieselbe Quelle überall dieselbe Szene ergibt.
+
+Für Körper mit schrägen Flächen gibt es `mesh.hpp`: `hull` bildet die Hülle um eine Handvoll Punkte und bricht die Kanten, `plate` stellt ein Vieleck heraus, `lathe` dreht ein Profil, `tube` legt ein Rohr. Die Raupe in `kueste_crawler.hpp` ist ganz daraus gebaut. Solche Körper kennt das Licht nicht, deshalb stehen für sie unsichtbare Quader in `S` (`ghostBox`). Leuchten bleiben gewöhnliche Grundkörper, damit man sie anklicken kann.
 
 ## Felder einer Szene
 

@@ -70,6 +70,49 @@ int main(int argc, char** argv) {
             X0, Z0, ST, W, H, o.c_str());
   }
 #endif
+#ifdef HAS_MESHES
+  // faceted parts, 34 bytes a triangle: material, colour, then three times position (mm), normal, edge distance (4 mm)
+  {
+    static const char* B = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    fprintf(j, ",\n\"m\":{\"parts\":[");
+    size_t total = 0;
+    for (size_t k = 0; k < PARTS.size(); k++) {
+      vector<uint8_t> d;
+      auto u8 = [&](float v) { d.push_back((uint8_t)max(0.f, min(255.f, roundf(v)))); };
+      auto s16 = [&](float v) {
+        int q = max(-32767.f, min(32767.f, roundf(v)));
+        d.push_back(q & 255);
+        d.push_back(q >> 8 & 255);
+      };
+      for (auto& t : PARTS[k]) {
+        u8(t.m);
+        for (float c : {t.col.x, t.col.y, t.col.z}) u8(sqrtf(max(0.f, c)) * 255);
+        for (const MV* v : {&t.a, &t.b, &t.c}) {
+          for (float c : {v->p.x, v->p.y, v->p.z}) s16(c * 1000);
+          for (float c : {v->n.x, v->n.y, v->n.z}) d.push_back((uint8_t)(int8_t)roundf(c * 127));
+          u8(v->d * 250);
+        }
+      }
+      total += PARTS[k].size();
+      while (d.size() % 3) d.push_back(0);
+      string o;
+      for (size_t i = 0; i < d.size(); i += 3) {
+        uint32_t v = d[i] << 16 | d[i + 1] << 8 | d[i + 2];
+        for (int q = 18; q >= 0; q -= 6) o += B[v >> q & 63];
+      }
+      fprintf(j, "%s{\"n\":%zu,\"d\":\"%s\"}", k ? "," : "", PARTS[k].size(), o.c_str());
+    }
+    fprintf(j, "],\"at\":[");
+    for (size_t k = 0; k < INST.size(); k++) {
+      auto& q = INST[k];
+      fprintf(j, "%s[%d", k ? "," : "", q.part);
+      for (V v : {q.x, q.y, q.z, q.o}) fprintf(j, ",%.5g,%.5g,%.5g", v.x, v.y, v.z);
+      fprintf(j, "]");
+    }
+    fprintf(j, "]}");
+    printf("%zu triangles in %zu parts, placed %zu times\n", total, PARTS.size(), INST.size());
+  }
+#endif
   fprintf(j, "}");
   fclose(j);
   printf("%zu prims %zu lamps %zu solids\n", S.size(), Ls.size(), SOL.size());

@@ -42,6 +42,7 @@ tools/scene.sh kueste --light # zusätzlich das Licht neu backen (dauert 10 bis 
 - **Szenenwechsel räumt auf.** Listener und Intervalle in `src/engine/` laufen über die dort überdeckten `addEventListener` und `setInterval`, damit `quit()` sie entfernt. Nicht über `window.` umgehen.
 - **Lampen hängen an Nummern.** `scene.json` und `light.png` gehören zusammen. Nach dem Hinzufügen, Entfernen oder Verschieben von Lampen mit `--light` neu backen.
 - **Das Lichtraster steht doppelt.** Werte in `SCENES.<id>.volume` und am Ende von `tools/geometry/<id>.cpp` müssen übereinstimmen.
+- **Die Raupe steht an einer Stelle im Code.** `CRAWLER_AT` und `CRAWLER_TO` in `kueste_towers.hpp` setzen Fahrzeug und ebenen Boden. Die Kettenspuren stehen getrennt davon unter `tracks.belts` in `src/scenes/kueste.js`.
 - **Zufallsfolgen in C++ sind fest.** Ein zusätzlicher Aufruf von `r()` mitten in einer Funktion verschiebt alles, was danach kommt. Neues gehört ans Ende oder bekommt einen eigenen `R r{…}`.
 
 ## Gestaltung
