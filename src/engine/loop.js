@@ -32,6 +32,7 @@ function step(dt, now) {
   cloudStep(dt);
   loreStep(dt);
   airStep(dt, now);
+  roverStep(dt);
   {
     const q = air.track && aloft.find(q => q.a.hex === air.track);
     if ((air.track && !air.list.has(air.track)) || walk || fly) air.track = null;
@@ -202,6 +203,7 @@ function step(dt, now) {
       const d = Math.exp(-dt * 2.6);
       for (let i = 0; i < 3; i++) vel[i] *= d;
       collide(c);
+      besideRover(c);
     }
   }
   const t = Math.round(c.y) + ' m';
@@ -264,6 +266,15 @@ cv.classList.add('go');
 $('load').hidden = true;
 if (location.hash.startsWith('#test')) {
   window.T = {
+    rover,
+    car,
+    rides,
+    terrain,
+    findWay,
+    sendRover,
+    lineOf,
+    keepRide,
+    trackMap,
     LITE,
     drift,
     cloudStep,

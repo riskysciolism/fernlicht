@@ -161,6 +161,24 @@ SCENES.kueste = {
       ],
     };
   })(),
+  // the vehicle on errands: size against the parked one, distance of its axles and belts, pause between errands in seconds, places it likes
+  rover: {
+    scale: 0.88,
+    base: 5.9 * 0.88,
+    mid: 1.0,
+    track: 3.58 * 0.88,
+    reach: 2.75,
+    pause: [45, 330],
+    spots: [
+      [30, 88],
+      [21, 84],
+      [-9, 104],
+      [-8, 44],
+      [10, 40],
+      [6, -40],
+      [13, 66],
+    ],
+  },
   clouds: { y: [58, 190], size: 470, density: 0.024, th: 0.672, wind: 1, calm: 2.2, reach: 900 }, // drifting banks: heights, size of a bank, density, how rare
   lampK: 2,
   damp: 0.1,

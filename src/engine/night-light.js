@@ -132,6 +132,28 @@ function haloAdd(e, add) {
       k * (1.5 - 0.8 * day),
     );
   }
+  if (car.on && cur.lamp > 0.05) {
+    // headlamps glare at those who stand in front, the beacons turn
+    for (const x of [-1.22, 1.22]) {
+      const q = car.at([x, 2.3, 5.62]),
+        d = q.map((v, i) => e[i] - v),
+        l = Math.hypot(...d),
+        f = Math.max(0, dot(d, car.Z) / l);
+      if (l > 6 && f > 0.05)
+        add(
+          q.map((v, i) => v + (d[i] / l) * 0.5),
+          -(0.8 + l * 0.007) * (1 - 0.3 * day),
+          [1, 0.9, 0.78],
+          cur.lamp * f ** 1.5 * (1.0 - 0.45 * day),
+        );
+    }
+    for (const x of [-0.8, 0.8]) {
+      const q = car.at([x, 4.66, 1.34]),
+        l = Math.hypot(...q.map((v, i) => e[i] - v)),
+        k = 0.5 + 0.5 * Math.sin(time * 2.4 + x * 2);
+      if (l > 6) add(q, 0.5 + l * 0.006, [1, 0.36, 0.06], cur.lamp * (0.12 + 0.3 * k * k) * (1 - 0.4 * day));
+    }
+  }
   if (wisp.k > 0.3) {
     const l = Math.hypot(...wisp.p.map((v, i) => e[i] - v));
     add(

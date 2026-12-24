@@ -181,6 +181,28 @@ try {
     expect('reset', JSON.stringify(await state()) === JSON.stringify(before));
     await menu.context().close();
 
+    // the errand vehicle leaves tracks that survive a reload and can be wiped
+    const ride = await open(`${SITE}#test&szene=kueste`);
+    const prints = () => ride.evaluate(() => window.T.rides.list.length);
+    await ride.evaluate(() => {
+      const { T } = window;
+      let step;
+      for (let i = 0; i < 20 && !step?.value; i++) {
+        const search = T.findWay();
+        do step = search.next();
+        while (!step.done);
+      }
+      T.sendRover(step.value);
+      for (let t = 0; T.rover.line && t < 900; t += 0.05) T.step(0.05, t * 1000);
+    });
+    expect('ride kept', (await prints()) === 1);
+    await ride.reload();
+    await ride.waitForSelector('canvas.go', { timeout: 120_000 });
+    expect('ride after reload', (await prints()) === 1);
+    await ride.locator('#unprint').evaluate(button => button.click());
+    expect('tracks wiped', (await prints()) === 0);
+    await ride.context().close();
+
     // changing the scene while the page runs
     const live = await open(`${SITE}#szene=schacht`);
     await live.locator('#menu button', { hasText: 'Küste' }).evaluate(button => button.click());

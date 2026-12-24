@@ -57,7 +57,10 @@ Part trackUnit() {
   };
   const int N = roundf(L / .255f);
   const float p = L / N;
+  PITCH = p;
+  BELT.assign(N, {});
   for (int i = 0; i < N; i++) {
+    const size_t first = P.size();
     V a = pos(i * p - p * .47f), b = pos(i * p + p * .47f), o = (a + b) * V(.5f), t = norm(b - a),
       n(0, -t.z, t.y);
     n = n * V(-1);
@@ -90,12 +93,29 @@ Part trackUnit() {
       }
     }
     if (i % 2 == 0) block(P, q(-.05f, -.09f, -.03f), q(.05f, 0, .03f), PAINT, cST * V(.8f), 0);
+    // shoes are kept in their own frame: across, outwards, along the way the belt runs (forwards on top)
+    bool turned = n.y * t.z - n.z * t.y < 0;
+    int k = turned ? N - 1 - i : i;
+    if (turned) t = t * V(-1);
+    BELT[k] = {o.y, o.z, t.y, t.z};
+    for (size_t j = first; j < P.size(); j++) {
+      P[j].tag = 1 + k;
+      for (MV* v : {&P[j].a, &P[j].b, &P[j].c}) {
+        V e = v->p - o;
+        v->p = V(e.x, dot(e, n), dot(e, t));
+        v->n = V(v->n.x, dot(v->n, n), dot(v->n, t));
+      }
+    }
   }
   V X(1, 0, 0);
   // wheels: tyre, sunken dish, hub with bolts, dark holes
   auto wheel = [&](W w, float x0, float x1, V tyre, V dish, int seg, int holes) {
     V c(0, w.y, w.z);
     float R = w.r;
+    const size_t first = P.size();
+    size_t me = 0;
+    while (me < WHEEL.size() && (WHEEL[me][0] != w.y || WHEEL[me][1] != w.z)) me++;
+    if (me == WHEEL.size()) WHEEL.push_back({w.y, w.z, w.r});
     vector<array<float, 2>> pr{{0, holes ? x0 : x0 + .08f},
                                {R * .82f, holes ? x0 : x0 + .08f},
                                {R * .84f, x0},
@@ -141,6 +161,7 @@ Part trackUnit() {
       lathe(P, c + d * V(R * .30f) + X * V(x1 + .02f), X, {{.018f, 0}, {.016f, .025f}, {0, .028f}}, 6, PAINT,
             cST);
     }
+    for (size_t j = first; j < P.size(); j++) P[j].tag = 101 + me;
   };
   wheel(big, -.44f, -.06f, cDK, cGR, 22, 0);
   wheel(big, .06f, .40f, cDK, cGR * V(1.1f), 24, 8);
@@ -223,9 +244,21 @@ struct Crawler {
   V O, X, Z;
   float yaw;
   Part P;
+  // the sister that drives: shorter, own colour, lights are part of the body
+  bool moving = false;
+  V paint = cWH;
+  float rear = -3.90f, tail = -5.4f, tank0 = -1.95f, tank1 = 1.55f;
   V w(V p) const { return O + X * V(p.x) + V(0, p.y, 0) + Z * V(p.z); }
   // light strips and lenses are ordinary primitives, so they can be switched
-  void led(V a, V b, float r, V e) { cap(w(a), w(b), r, GLOW, V(0), e); }
+  void led(V a, V b, float r, V e) {
+    if (moving)
+      tube(P, {a, b}, r, 6, GLOW, e * V(1 / 16.f));
+    else
+      cap(w(a), w(b), r, GLOW, V(0), e);
+  }
+  void shine(V p, V c, float k, int n) {
+    if (!moving) lamp(w(p), c, k, n);
+  }
   void ghostBox(V a, V b) {
     ob(w((a + b) * V(.5f)), (mx(a, b) - mn(a, b)) * V(.5f), yaw, 0, METAL, cGR);
     S.back().gh = 1;
@@ -250,6 +283,7 @@ struct Crawler {
   void cab();
   void box();
   void under();
+  void bed();
 };
 
 void Crawler::cab() {
@@ -356,7 +390,7 @@ void Crawler::cab() {
       led(c + n * V(.004f), c + n * V(.012f), .052f, V(1, .93f, .80f) * V(e));
     }
     led(q(.14f, 2.10f, .055f), q(.84f, 2.10f, .055f), .026f, V(1, .94f, .84f) * V(6));
-    lamp(w(q(.5f, 1.70f, 2.6f)), V(1, .84f, .62f), 8, 4);
+    shine(q(.5f, 1.70f, 2.6f), V(1, .84f, .62f), 8, 4);
     // indicator below the corner
     V i(s * 1.40f, 1.80f, 5.27f);
     lathe(P, i - n * V(.03f), n, {{.07f, 0}, {.07f, .045f}, {.055f, .05f}}, 14, PAINT, cDK);
@@ -378,7 +412,7 @@ void Crawler::cab() {
        {V(-1.62f, 1.96f, 1.60f), V(1.62f, 1.96f, 1.60f), V(-1.62f, 1.96f, 3.74f), V(1.62f, 1.96f, 3.74f),
         V(-1.62f, 2.76f, 4.30f), V(1.62f, 2.76f, 4.30f), V(-1.56f, 4.22f, 1.60f), V(1.56f, 4.22f, 1.60f),
         V(-1.56f, 4.22f, 4.18f), V(1.56f, 4.22f, 4.18f)},
-       PAINT, cWH, .02f);
+       PAINT, paint, .02f);
   // black glasshouse
   const V A0(1.0f, 2.70f, 5.10f), B0(1.585f, 2.70f, 4.52f), A1(.97f, 4.22f, 4.92f), B1(1.53f, 4.22f, 4.38f);
   hull(P,
@@ -471,7 +505,7 @@ void Crawler::cab() {
       led(q(s * .42f, 4.155f), q(s * .80f, 4.155f), .017f, V(1, .33f, .04f) * V(4.6f));
       led(q(s * .40f, 2.775f), q(s * .72f, 2.775f), .017f, V(1, .33f, .04f) * V(4.6f));
     }
-    lamp(w(V(0, 3.2f, 6.4f)), V(1, .30f, .05f), 4, 8);
+    shine(V(0, 3.2f, 6.4f), V(1, .30f, .05f), 4, 8);
   }
   // wipers
   for (float x : {-.35f, .42f}) {
@@ -675,7 +709,7 @@ void Crawler::box() {
       for (auto& q2 : a) led(q2[0], q2[1], .018f, V(1, .33f, .04f) * V(4.6f));
       led(V(s * 1.44f, 3.62f, -5.72f), V(s * 1.44f, 3.70f, -5.72f), .024f, V(1, .33f, .04f) * V(4.4f));
     }
-    lamp(w(V(0, 2.9f, -7.2f)), V(1, .30f, .05f), 5, 12);
+    shine(V(0, 2.9f, -7.2f), V(1, .30f, .05f), 5, 12);
   }
   // ---- sill with steps
   hull(P,
@@ -781,19 +815,19 @@ void Crawler::box() {
 
 void Crawler::under() {
   // ladder frame, tanks and lockers between the track units
-  block(P, V(-.60f, 1.02f, -5.4f), V(.60f, 1.76f, 4.4f), PAINT, cDK, .02f);
+  block(P, V(-.60f, 1.02f, tail), V(.60f, 1.76f, 4.4f), PAINT, cDK, .02f);
   hull2(P,
-        {V(.58f, 1.12f, -1.95f), V(.58f, 1.12f, 1.55f), V(1.12f, 1.22f, -1.85f), V(1.12f, 1.22f, 1.45f),
-         V(1.30f, 1.40f, -1.85f), V(1.30f, 1.40f, 1.45f), V(1.30f, 1.78f, -1.95f), V(1.30f, 1.78f, 1.55f),
-         V(.58f, 1.78f, -1.95f), V(.58f, 1.78f, 1.55f)},
+        {V(.58f, 1.12f, tank0), V(.58f, 1.12f, tank1), V(1.12f, 1.22f, tank0 + .1f),
+         V(1.12f, 1.22f, tank1 - .1f), V(1.30f, 1.40f, tank0 + .1f), V(1.30f, 1.40f, tank1 - .1f),
+         V(1.30f, 1.78f, tank0), V(1.30f, 1.78f, tank1), V(.58f, 1.78f, tank0), V(.58f, 1.78f, tank1)},
         PAINT, cDK * V(1.5f), .02f);
-  for (float z : {-1.35f, -.45f, .45f})
+  for (float z = tank0 + .6f; z < tank1 - .8f; z += .9f)
     plate2(P,
            {V(1.302f, 1.44f, z), V(1.302f, 1.44f, z + .78f), V(1.302f, 1.74f, z + .78f), V(1.302f, 1.74f, z)},
            V(.02f, 0, 0), PAINT, cGR, .008f);
   R r{4242};
   for (int i = 0; i < 9; i++) r();
-  for (float zu : {3.95f, -3.90f}) {
+  for (float zu : {3.95f, rear}) {
     for (float s : {-1.f, 1.f}) {
       auto f = [&](V p) { return V(s * p.x, p.y, zu + p.z); };
       // wishbones
@@ -840,6 +874,154 @@ void Crawler::under() {
   }
 }
 
+void Crawler::bed() {
+  const V n(1, 0, 0);
+  // sill, deck, folding sides
+  hull(P,
+       {V(-1.52f, 1.76f, 1.40f), V(1.52f, 1.76f, 1.40f), V(-1.62f, 2.03f, 1.44f), V(1.62f, 2.03f, 1.44f),
+        V(-1.52f, 1.76f, -3.40f), V(1.52f, 1.76f, -3.40f), V(-1.62f, 2.03f, -3.45f), V(1.62f, 2.03f, -3.45f)},
+       PAINT, cGR * V(1.1f), .02f);
+  block(P, V(-1.60f, 2.02f, -3.42f), V(1.60f, 2.09f, 1.40f), PAINT, cDK, .012f);
+  for (int k = 0; k < 14; k++)
+    block(P, V(-1.45f, 2.085f, 1.2f - k * .33f), V(1.45f, 2.105f, 1.12f - k * .33f), PAINT, cGR, 0);
+  for (int k = 0; k < 3; k++) {
+    float a = 1.36f - k * 1.6f, b = a - 1.54f;
+    hull2(P,
+          {V(1.58f, 2.05f, a), V(1.58f, 2.05f, b), V(1.64f, 2.05f, a), V(1.64f, 2.05f, b),
+           V(1.58f, 2.52f, a - .02f), V(1.58f, 2.52f, b + .02f), V(1.64f, 2.50f, a - .02f),
+           V(1.64f, 2.50f, b + .02f)},
+          PAINT, cWH, .012f);
+    seam({V(1.642f, 2.13f, a - .12f), V(1.642f, 2.13f, b + .12f), V(1.642f, 2.43f, b + .12f),
+          V(1.642f, 2.43f, a - .12f)},
+         n, .012f);
+    plate2(P,
+           {V(1.63f, 2.02f, b + .02f), V(1.63f, 2.02f, b - .10f), V(1.63f, 2.58f, b - .10f),
+            V(1.63f, 2.58f, b + .02f)},
+           V(.05f, 0, 0), PAINT, cOR * V(.8f), .01f);
+    for (float s : {-1.f, 1.f})
+      led(V(s * 1.655f, 1.92f, a - .65f), V(s * 1.655f, 1.92f, a - .90f), .014f, V(1, .33f, .04f) * V(4));
+  }
+  // frame behind the cab, beacons on top
+  for (float s : {-1.f, 1.f}) {
+    tube(P,
+         {V(s * 1.35f, 2.08f, 1.34f), V(s * 1.35f, 4.25f, 1.34f), V(s * 1.15f, 4.50f, 1.34f),
+          V(0, 4.50f, 1.34f)},
+         .035f, 8, PAINT, cOR);
+    tube(P, {V(s * 1.35f, 4.0f, 1.34f), V(s * 1.35f, 2.6f, .75f)}, .026f, 8, PAINT, cOR);
+    for (float x : {.45f, .9f})
+      tube(P, {V(s * x, 2.08f, 1.34f), V(s * x, 4.48f, 1.34f)}, .016f, 6, PAINT, cDK);
+    lathe(P, V(s * .8f, 4.52f, 1.34f), V(0, 1, 0), {{.09f, 0}, {.09f, .05f}, {.07f, .06f}, {0, .06f}}, 12,
+          PAINT, cDK);
+    lathe(P, V(s * .8f, 4.58f, 1.34f), V(0, 1, 0), {{.062f, 0}, {.055f, .09f}, {.03f, .12f}, {0, .125f}}, 12,
+          GLOW, V(1, .33f, .04f) * V(5 / 16.f));
+  }
+  for (float y : {2.7f, 3.3f, 3.9f}) tube(P, {V(-1.35f, y, 1.34f), V(1.35f, y, 1.34f)}, .016f, 6, PAINT, cDK);
+  // lamp bar over the windscreen
+  block(P, V(-.78f, 4.67f, 3.92f), V(.78f, 4.80f, 4.05f), PAINT, cDK, .015f);
+  for (int k = 0; k < 6; k++) {
+    float x = -.62f + k * .248f;
+    lathe(P, V(x, 4.735f, 4.05f), V(0, 0, 1), {{.055f, 0}, {.055f, .025f}, {.045f, .03f}}, 12, PAINT, cST);
+    lathe(P, V(x, 4.735f, 4.06f), V(0, 0, 1), {{.045f, 0}, {.03f, .014f}, {0, .018f}}, 12, GLOW,
+          V(1, .93f, .80f) * V(3 / 16.f));
+  }
+  // loading crane, folded over the load
+  auto bar = [&](V a, V b, float w0, float h0, float w1, float h1, V c) {
+    V d = norm(b - a), x(1, 0, 0), u = cross(d, x);
+    vector<V> q;
+    for (float s : {-1.f, 1.f})
+      for (float t : {-1.f, 1.f}) {
+        q.push_back(a + x * V(s * w0) + u * V(t * h0));
+        q.push_back(b + x * V(s * w1) + u * V(t * h1));
+      }
+    hull(P, q, PAINT, c, .014f);
+  };
+  const V A(0, 3.16f, .78f), B(0, 3.98f, -2.35f), C(0, 3.42f, -.55f);
+  block(P, V(-.55f, 2.08f, .42f), V(.55f, 2.40f, 1.12f), PAINT, cGR * V(1.3f), .03f);
+  lathe(P, V(0, 2.38f, .78f), V(0, 1, 0),
+        {{.27f, 0}, {.27f, .10f}, {.20f, .16f}, {.18f, .62f}, {.24f, .66f}, {.24f, .86f}, {0, .88f}}, 18,
+        PAINT, cOR * V(.9f));
+  bar(A, B, .13f, .15f, .10f, .11f, cOR);
+  bar(B + V(0, -.20f, .05f), C, .085f, .095f, .07f, .075f, cOR * V(.85f));
+  for (V p : {A, B - V(0, .10f, 0)})
+    lathe(P, p - V(.19f, 0, 0), V(1, 0, 0), {{.12f, 0}, {.12f, .38f}, {.05f, .40f}, {0, .40f}}, 14, PAINT,
+          cGR);
+  tube(P, {V(0, 2.95f, .45f), V(0, 3.38f, -.60f)}, .062f, 10, PAINT, cGR * V(1.4f));
+  tube(P, {V(0, 3.38f, -.60f), V(0, 3.62f, -1.20f)}, .034f, 8, PAINT, V(.45f, .46f, .47f));
+  tube(P, {C, C + V(0, -.22f, .03f)}, .02f, 6, PAINT, cDK);
+  tube(P, {C + V(0, -.22f, .03f), C + V(0, -.30f, .09f), C + V(0, -.38f, .03f), C + V(0, -.34f, -.05f)},
+       .025f, 8, PAINT, cOR * V(.8f));
+  for (float s : {-1.f, 1.f}) {
+    hull(P,
+         {V(s * 1.10f, 1.86f, .62f), V(s * 1.10f, 1.86f, .94f), V(s * 1.72f, 1.86f, .62f),
+          V(s * 1.72f, 1.86f, .94f), V(s * 1.10f, 2.02f, .62f), V(s * 1.10f, 2.02f, .94f),
+          V(s * 1.72f, 2.02f, .62f), V(s * 1.72f, 2.02f, .94f)},
+         PAINT, cOR * V(.8f), .015f);
+  }
+  // load: two cases under straps, a row of drums, a coil of hose
+  auto chest = [&](float x0, float x1, float z0, float z1, float h, V c) {
+    block(P, V(x0, 2.12f, z0), V(x1, 2.12f + h, z1), PAINT, c, .035f);
+    block(P, V(x0 - .02f, 2.12f + h * .74f, z0 - .02f), V(x1 + .02f, 2.12f + h * .80f, z1 + .02f), PAINT, cGR,
+          .01f);
+    int m = (z1 - z0) / .42f;
+    for (int k = 1; k < m; k++) {
+      float z = z0 + (z1 - z0) * k / m;
+      for (float x : {x0, x1})
+        block(P, V(x - .022f, 2.14f, z - .03f), V(x + .022f, 2.10f + h * .72f, z + .03f), PAINT, c * V(.75f),
+              .008f);
+    }
+    for (float u : {.24f, .76f}) {
+      float z = z0 + (z1 - z0) * u;
+      tube(P,
+           {V(x0 - .06f, 2.10f, z), V(x0 - .03f, 2.14f + h, z), V(x1 + .03f, 2.14f + h, z),
+            V(x1 + .06f, 2.10f, z)},
+           .02f, 6, PAINT, cOR);
+    }
+  };
+  chest(-1.38f, 1.38f, -1.75f, -.12f, .92f, cWH * V(.85f));
+  chest(-1.38f, .18f, -3.28f, -1.92f, .78f, V(.12f, .16f, .15f));
+  for (int k = 0; k < 4; k++) {
+    V c((k & 1) ? 1.15f : .56f, 2.11f, -2.20f - (k / 2) * .66f);
+    lathe(P, c, V(0, 1, 0),
+          {{.26f, 0},
+           {.27f, .02f},
+           {.26f, .04f},
+           {.26f, .28f},
+           {.275f, .30f},
+           {.26f, .32f},
+           {.26f, .56f},
+           {.275f, .58f},
+           {.26f, .60f},
+           {.26f, .84f},
+           {.27f, .86f},
+           {.24f, .87f},
+           {.24f, .85f},
+           {0, .85f}},
+          16, PAINT, k == 2 ? cOR * V(.7f) : cGM);
+  }
+  // tail: board, bumper, lights, coupling
+  hull(P,
+       {V(-1.60f, 2.05f, -3.42f), V(1.60f, 2.05f, -3.42f), V(-1.60f, 2.50f, -3.42f), V(1.60f, 2.50f, -3.42f),
+        V(-1.60f, 2.05f, -3.49f), V(1.60f, 2.05f, -3.49f), V(-1.60f, 2.50f, -3.49f), V(1.60f, 2.50f, -3.49f)},
+       PAINT, cWH, .014f);
+  hull(P,
+       {V(-1.60f, 1.60f, -3.38f), V(1.60f, 1.60f, -3.38f), V(-1.60f, 2.0f, -3.38f), V(1.60f, 2.0f, -3.38f),
+        V(-1.30f, 1.64f, -3.74f), V(1.30f, 1.64f, -3.74f), V(-1.30f, 1.98f, -3.74f), V(1.30f, 1.98f, -3.74f),
+        V(-1.62f, 1.64f, -3.58f), V(1.62f, 1.64f, -3.58f), V(-1.62f, 1.98f, -3.58f), V(1.62f, 1.98f, -3.58f)},
+       PAINT, cGR, .02f);
+  for (float s : {-1.f, 1.f}) {
+    led(V(s * .92f, 1.86f, -3.75f), V(s * 1.22f, 1.86f, -3.75f), .024f, V(1, .05f, .02f) * V(4));
+    led(V(s * .92f, 1.77f, -3.75f), V(s * 1.10f, 1.77f, -3.75f), .016f, V(1, .33f, .04f) * V(4));
+    for (int k = 0; k < 4; k++)
+      facet(P,
+            {V(s * (.10f + k * .36f), 2.12f, -3.494f), V(s * (.24f + k * .36f), 2.12f, -3.494f),
+             V(s * (.40f + k * .36f), 2.43f, -3.494f), V(s * (.26f + k * .36f), 2.43f, -3.494f)},
+            V(0, 0, -1), PAINT, cOR);
+  }
+  block(P, V(-.16f, 1.62f, -3.92f), V(.16f, 1.86f, -3.72f), PAINT, cDK, .02f);
+  tube(P, {V(-.09f, 1.74f, -3.92f), V(-.07f, 1.74f, -4.06f), V(.07f, 1.74f, -4.06f), V(.09f, 1.74f, -3.92f)},
+       .026f, 8, PAINT, cOR * V(.8f));
+}
+
 void crawler() {
   Crawler c;
   c.Z = CRAWLER_TO;
@@ -866,4 +1048,22 @@ void crawler() {
   for (float zu : {3.95f, -3.90f})
     for (float s : {-1.f, 1.f})
       c.ghostBox(V(s * TX - .5f, .1f, zu - 1.35f), V(s * TX + .5f, 1.45f, zu + 1.35f));
+  // its sister, placed by the page while it drives: origin between the axles
+  Crawler k;
+  k.O = V(0);
+  k.X = V(1, 0, 0);
+  k.Z = V(0, 0, 1);
+  k.yaw = 0;
+  k.moving = true;
+  k.paint = cOR * V(.78f);
+  k.rear = -1.95f;
+  k.tail = -3.3f;
+  k.tank0 = -.55f;
+  k.tank1 = 2.35f;
+  k.under();
+  k.cab();
+  k.bed();
+  CAR_BODY = PARTS.size();
+  CAR_UNIT = body + 1;
+  PARTS.push_back(k.P);
 }

@@ -7,6 +7,7 @@ function dress() {
   cv.setAttribute('aria-label', SCENE.ui.aria);
   $('stage').className = 'p-' + SCENE.id;
   $('tides').hidden = !SCENE.tide;
+  $('rovers').hidden = !SCENE.rover;
   if (!SCENE.tide) $('cs').textContent = '';
   tKey = '';
   if (SCENE.tide) tideNow = levelOf(pull(stamp()));

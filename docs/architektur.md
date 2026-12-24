@@ -60,6 +60,14 @@ Erzeugt wird das aus `tools/geometry/<id>.cpp`. Der Baukasten steht in `kit.hpp`
 
 Für Körper mit schrägen Flächen gibt es `mesh.hpp`: `hull` bildet die Hülle um eine Handvoll Punkte und bricht die Kanten, `plate` stellt ein Vieleck heraus, `lathe` dreht ein Profil, `tube` legt ein Rohr. Die Raupe in `kueste_crawler.hpp` ist ganz daraus gebaut. Solche Körper kennt das Licht nicht, deshalb stehen für sie unsichtbare Quader in `S` (`ghostBox`). Leuchten bleiben gewöhnliche Grundkörper, damit man sie anklicken kann.
 
+### Fahrzeug und Spuren
+
+`engine/rover.js` schickt das Versorgungsfahrzeug los. `terrain` teilt den Boden in Zellen und sperrt Gebäude, Gerät, Wasser, steile Stellen und alle Standpunkte. `findWay()` würfelt Ziele und Vorlieben und sucht dann einen Weg mit begrenztem Wendekreis, verteilt über viele Bilder. Zufall kommt aus `Math.random()`, keine Fahrt lässt sich vorhersagen.
+
+Die Ketten drucken additiv in `trackMap`, dieselbe Textur, aus der `ground.frag.glsl` die Spuren liest. Rot ist der Matsch, Grün die Tiefe. Mehrfach befahrene Stellen sättigen sich so von selbst. Gespeichert werden die gerundeten Wege im `localStorage` unter `kaskade-spuren`, höchstens 3000. Beim Start druckt `replayRides()` sie erneut.
+
+Steht der Betrachter im Weg, hält das Fahrzeug und fährt nach einer halben Minute zurück.
+
 ## Felder einer Szene
 
 Die Beschreibung steht in `src/scenes/<id>.js`.
@@ -75,6 +83,7 @@ Die Beschreibung steht in `src/scenes/<id>.js`.
 | `damp`, `crust`, `rust`, `tint` | Grundnässe, Betonstruktur, Rost, Farbton |
 | `falls`, `steam`, `streams` | Wasserfälle, Dampfstellen, Wasserstrahlen (optional) |
 | `ground`, `tide`, `surf`, `tracks`, `rail` | Gelände und Meer, Gezeiten, Brandungsklang, Fahrspuren, Weg des nächtlichen Lichts (optional) |
+| `rover` | Fahrzeug: Maßstab, Achsabstand, Spurweite, Ziele, Pausen (optional) |
 | `upright` | hält Senkrechte beim Hochsehen senkrecht (optional) |
 
 Dazu kommen fünf Funktionen in `src/scenes/<id>.glsl`: `indoor` (Innenraum), `dryRoom` (bleibt trocken), `sprayAt` (Gischt), `special` (eigene Oberflächen) und `den` (Nebeldichte).

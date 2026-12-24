@@ -11,6 +11,7 @@ struct MT {
   MV a, b, c;
   int m;
   V col;
+  int tag = 0;  // moving pieces of a track unit: 1.. shoes of the belt, 101.. wheels
 };
 typedef vector<MT> Part;
 struct Inst {
@@ -19,6 +20,11 @@ struct Inst {
 };
 vector<Part> PARTS;
 vector<Inst> INST;
+// the belt of a track unit: where its shoes sit (height, along, direction there) and the wheels inside (height, along, radius)
+vector<array<float, 4>> BELT;
+vector<array<float, 3>> WHEEL;
+float PITCH = 0;
+int CAR_BODY = -1, CAR_UNIT = -1;  // parts of the vehicle that drives about
 
 struct PL {
   V n;

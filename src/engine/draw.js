@@ -110,6 +110,7 @@ function draw(sway) {
     U.fr && gl.uniform1f(U.fr, frame);
     U.flow && gl.uniform1f(U.flow, cur.flow);
     U.sPos && gl.uniform4f(U.sPos, ...wisp.p, wisp.k);
+    roverLight(U);
     U.sCol && gl.uniform3f(U.sCol, 1, 0.62, 0.3);
   };
   gl.bindFramebuffer(gl.FRAMEBUFFER, now0.f);
@@ -127,6 +128,7 @@ function draw(sway) {
   gl.uniformMatrix4fv(PP.u.Mp, false, Mp);
   gl.uniform1f(PP.u.ssr, tg.Mp ? 1 : 0);
   airOpaque(PP.u, e);
+  drawRover(PP.u);
   drawSolids(e);
   landDraw && landDraw(com, old, Mp, 'bush');
   gl.useProgram(PP.p);

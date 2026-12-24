@@ -128,6 +128,7 @@ const PP = prog(G(VS_P), G(FS_P)),
   PT = prog(VS_Q, FS_T),
   PG = SCENE.ground && prog(G(VS_G), G(FS_G)),
   PB = SCENE.ground && prog(G(VS_B), G(FS_B)),
+  PM = SCENE.rover && prog(VS_M, FS_M),
   PY = SCENE.streams && prog(G(VS_Y), G(FS_Y));
 {
   const ext = gl.getExtension('KHR_parallel_shader_compile');

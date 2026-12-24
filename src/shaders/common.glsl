@@ -38,6 +38,38 @@ float sun(vec3 p) {
   if (any(lessThan(q, vec3(0))) || any(greaterThan(q, vec3(1)))) return 1.;
   return texture(SM, vec3(q.xy, q.z - .0004));
 }
+// the vehicle on errands: headlamps, and a box that stands in for it when it takes away light
+uniform vec4 hPos, hBox;  // place and strength of the lamps; middle on the ground, w = 1 while it is out
+uniform vec3 hDir;
+uniform vec2 hTurn;
+vec3 beam(vec3 P, vec3 n) {
+  if (hPos.w <= 0.) return vec3(0);
+  vec3 q = hPos.xyz - P;
+  float q2 = dot(q, q), l = sqrt(q2);
+  return vec3(1, .90, .74) * hPos.w * smoothstep(.60, .985, dot(-q, hDir) / l) / (q2 + 70.) *
+         max(0., dot(n, q) / l * .85 + .15);
+}
+vec3 inBox(vec3 v) {
+  return vec3(v.x * hTurn.y - v.z * hTurn.x, v.y, v.x * hTurn.x + v.z * hTurn.y);
+}
+// x: how much sun gets past it, y: how much sky the ground beneath still sees
+vec2 besides(vec3 P) {
+  if (hBox.w < .5) return vec2(1);
+  vec3 p = inBox(P - hBox.xyz);
+  if (dot(p.xz, p.xz) > 900.) return vec2(1);
+  // two boxes: the tall cab in front, the load behind it
+  vec3 iv = 1. / (inBox(sunD) + vec3(1e-4));
+  float lit = 1.;
+  for (int i = 0; i < 2; i++) {
+    vec3 h = i == 0 ? vec3(1.42, 1.32, 1.72) : vec3(1.42, .82, 2.15),
+         c = p - (i == 0 ? vec3(0, 2.80, 2.32) : vec3(0, 1.95, -1.55)), a = (-h - c) * iv, b = (h - c) * iv,
+         lo = min(a, b), hi = max(a, b);
+    float t0 = max(lo.x, max(lo.y, lo.z)), t1 = min(hi.x, min(hi.y, hi.z));
+    lit = min(lit, 1. - .92 * smoothstep(0., .45, t1 - max(t0, 0.)));
+  }
+  vec2 o = max(abs(p.xz) - vec2(1.75, 3.9), 0.);
+  return vec2(lit, 1. - .78 * exp(-dot(o, o) * 1.6) * smoothstep(1.6, .1, p.y));
+}
 vec3 fluence(vec3 p) {
   vec3 u = uvw(p);
   if (p.y > ${SCENE.sky.above.toFixed(1)} && (any(lessThan(u, vec3(0))) || any(greaterThan(u, vec3(1)))))

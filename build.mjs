@@ -55,6 +55,7 @@ const ENGINE = [
   'field-glass',
   'flight-label',
   'ground',
+  'rover',
   'night-light',
   'targets',
   'sun-shadow',

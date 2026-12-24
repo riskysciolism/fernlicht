@@ -4,7 +4,10 @@ layout(location = 2) in vec4 B;
 layout(location = 3) in vec4 C;
 layout(location = 4) in vec2 D;
 uniform mat4 M, Mm;
-uniform float ship;
+uniform float ship, car;    // car: 1 body, 2 track unit of the vehicle that drives
+uniform vec4 belt[36];     // places of the shoes: height, along, direction there
+uniform vec3 wheel[10];    // height, along, radius
+uniform vec3 roll;         // belt moved on by so many places, metres rolled, number of shoes
 out vec3 P, Nn, Lp, Ln;
 flat out vec4 vc;
 flat out vec3 ce, ha, X, Y, Z;
@@ -25,6 +28,28 @@ void main() {
     X = vec3(1, 0, 0);
     Y = vec3(0, 1, 0);
     Z = vec3(0, 0, 1);
+    if (car > .5) {
+      float tag = B.y - 2000.;
+      if (v.w > 12.5) {
+        vc.rg = normalize(vec2(Mm[2].x, Mm[2].z));
+      } else if (tag > 100.5) {
+        vec3 w = wheel[int(tag + .5) - 101];
+        float a = roll.y / w.z, c = cos(a), s = sin(a);
+        vec2 q = P.yz - w.xy;
+        P.yz = w.xy + vec2(q.x * c - q.y * s, q.x * s + q.y * c);
+        Nn.yz = vec2(Nn.y * c - Nn.z * s, Nn.y * s + Nn.z * c);
+      } else if (tag > .5) {
+        // a shoe runs round with the belt, blended between its place and the next
+        float f = mod(tag - 1. + roll.x, roll.z);
+        int i = int(f), n = int(roll.z);
+        vec4 q = mix(belt[i], belt[(i + 1) % n], f - float(i));
+        vec2 t = normalize(q.zw), u = vec2(t.y, -t.x);
+        P = vec3(P.x, q.xy + u * P.y + t * P.z);
+        Nn = vec3(Nn.x, u * Nn.y + t * Nn.z);
+      }
+      P = (Mm * vec4(P, 1)).xyz;
+      Nn = normalize(mat3(Mm) * Nn);
+    }
   } else if (r < 0.) {
     float s = sin(D.x), c = cos(D.x), a = sin(D.y), b = cos(D.y);
     X = vec3(c, 0, -s);

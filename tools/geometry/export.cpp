@@ -71,7 +71,7 @@ int main(int argc, char** argv) {
   }
 #endif
 #ifdef HAS_MESHES
-  // faceted parts, 34 bytes a triangle: material, colour, then three times position (mm), normal, edge distance (4 mm)
+  // faceted parts, 35 bytes a triangle: material, colour, tag, then three times position (mm), normal, edge distance (4 mm)
   {
     static const char* B = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     fprintf(j, ",\n\"m\":{\"parts\":[");
@@ -87,6 +87,7 @@ int main(int argc, char** argv) {
       for (auto& t : PARTS[k]) {
         u8(t.m);
         for (float c : {t.col.x, t.col.y, t.col.z}) u8(sqrtf(max(0.f, c)) * 255);
+        u8(t.tag);
         for (const MV* v : {&t.a, &t.b, &t.c}) {
           for (float c : {v->p.x, v->p.y, v->p.z}) s16(c * 1000);
           for (float c : {v->n.x, v->n.y, v->n.z}) d.push_back((uint8_t)(int8_t)roundf(c * 127));
@@ -109,7 +110,14 @@ int main(int argc, char** argv) {
       for (V v : {q.x, q.y, q.z, q.o}) fprintf(j, ",%.5g,%.5g,%.5g", v.x, v.y, v.z);
       fprintf(j, "]");
     }
-    fprintf(j, "]}");
+    fprintf(j, "],\"pitch\":%.5g,\"belt\":[", PITCH);
+    for (size_t k = 0; k < BELT.size(); k++)
+      fprintf(j, "%s[%.4g,%.4g,%.4g,%.4g]", k ? "," : "", BELT[k][0], BELT[k][1], BELT[k][2], BELT[k][3]);
+    fprintf(j, "],\"wheels\":[");
+    for (size_t k = 0; k < WHEEL.size(); k++)
+      fprintf(j, "%s[%.4g,%.4g,%.4g]", k ? "," : "", WHEEL[k][0], WHEEL[k][1], WHEEL[k][2]);
+    fprintf(j, "],\"car\":[%d,%d]}", CAR_BODY, CAR_UNIT);
+    printf("belt %zu shoes, %zu wheels\n", BELT.size(), WHEEL.size());
     printf("%zu triangles in %zu parts, placed %zu times\n", total, PARTS.size(), INST.size());
   }
 #endif

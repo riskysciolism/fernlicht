@@ -44,6 +44,8 @@ function shaders() {
   const FS_G = SEA + glsl('shaders/ground.frag.glsl');
   // low bushes on the dune, bent by the wind
   const VS_B = glsl('shaders/bush.vert.glsl');
+  const VS_M = glsl('shaders/print.vert.glsl');
+  const FS_M = glsl('shaders/print.frag.glsl');
   const VS_Y = glsl('shaders/stream.vert.glsl');
   const FS_Y = glsl('shaders/stream.frag.glsl');
   const FS_B = glsl('shaders/bush.frag.glsl');
@@ -81,5 +83,7 @@ function shaders() {
     FS_B,
     VS_Y,
     FS_Y,
+    VS_M,
+    FS_M,
   };
 }

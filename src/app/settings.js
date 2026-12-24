@@ -1,7 +1,7 @@
 // ---------- settings: every control of the panel is kept in the browser, but only where it differs from its default ----------
 const CONTROLS = [
   ...['flow', 'tlive', 'tset', 'puffs', 'mist', 'live', 'tod', 'doy', 'wx'],
-  ...['air', 'kind', 'lamp', 'red', 'qual', 'sharp', 'snd', 'vol', 'stop'],
+  ...['air', 'kind', 'rover', 'lamp', 'red', 'qual', 'sharp', 'snd', 'vol', 'stop'],
 ];
 const readControl = e => (e.type === 'checkbox' ? e.checked : e.value);
 const writeControl = (e, v) => {

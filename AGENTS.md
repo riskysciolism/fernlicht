@@ -8,7 +8,7 @@ Interaktive 3D-Szenen in reinem WebGL 2, ohne Laufzeit-Bibliotheken. Eine App, m
 node build.mjs                # baut dist/ samt Syntaxprüfung, braucht keine Pakete
 node build.mjs --serve        # zusätzlich http://localhost:8080, baut bei Änderungen neu
 npm install && npx playwright install chromium   # einmalig für den Test
-npm test                      # beide Szenen, Handy, Menü, Szenenwechsel, Einzeldatei; Bilder in tests/out/
+npm test                      # beide Szenen, Handy, Menü, Fahrzeug, Szenenwechsel, Einzeldatei; Bilder in tests/out/
 npm test -- kueste 2026-12-24T16:30Z 0 Diensttür # ein Bild: Szene, Zeit, Wettercode, Ansicht
 npm run format                # Prettier für JS, CSS, HTML
 tools/scene.sh kueste         # Geometrie aus C++ neu erzeugen (g++)
@@ -44,6 +44,8 @@ tools/scene.sh kueste --light # zusätzlich das Licht neu backen (dauert 10 bis 
 - **Lampen hängen an Nummern.** `scene.json` und `light.png` gehören zusammen. Nach dem Hinzufügen, Entfernen oder Verschieben von Lampen mit `--light` neu backen.
 - **Das Lichtraster steht doppelt.** Werte in `SCENES.<id>.volume` und am Ende von `tools/geometry/<id>.cpp` müssen übereinstimmen.
 - **Die Raupe steht an einer Stelle im Code.** `CRAWLER_AT` und `CRAWLER_TO` in `kueste_towers.hpp` setzen Fahrzeug und ebenen Boden. Die Kettenspuren stehen getrennt davon unter `tracks.belts` in `src/scenes/kueste.js`.
+- **Das fahrende Fahrzeug ist ein eigenes Teil.** `scenes/kueste/scene.json` enthält es als `car`, Kettenglieder und Räder tragen Nummern (`MT.tag`) und werden im Shader bewegt. `SCENE.rover` in `src/scenes/kueste.js` legt Maße, Ziele und Pausen fest, `engine/rover.js` sucht die Wege. Ohne das Feld gibt es in der Szene kein Fahrzeug.
+- **Spuren sind gespeicherte Fahrten.** `LS` hält unter `kaskade-spuren` die Wege, nicht das Bild. Beim Laden werden sie neu in die Spurkarte gedrückt. Wer das Format in `rover.js` ändert, muss alte Einträge verwerfen oder umrechnen.
 - **Zufallsfolgen in C++ sind fest.** Ein zusätzlicher Aufruf von `r()` mitten in einer Funktion verschiebt alles, was danach kommt. Neues gehört ans Ende oder bekommt einen eigenen `R r{…}`.
 
 ## Gestaltung

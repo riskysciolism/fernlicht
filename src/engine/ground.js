@@ -1,5 +1,7 @@
 // ----- open country: ground, sea and bushes for scenes that have them
 let floorAt = () => -1e9,
+  groundAt = () => -1e9,
+  trackMap = null,
   landDraw = null;
 if (SCENE.ground) {
   const g = sceneData.g,
@@ -17,6 +19,7 @@ if (SCENE.ground) {
       k = j * g.w + i;
     return (H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + g.w] * (1 - a) + H[k + g.w + 1] * a) * b;
   };
+  groundAt = at;
   floorAt = (x, z) => Math.max(at(x, z) + 0.5, tideNow + 0.6);
   const ht = tex(gl.TEXTURE_2D, 14);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, g.w, g.h, 0, gl.RED, gl.FLOAT, H);
@@ -181,7 +184,7 @@ if (SCENE.ground) {
           );
           c.fill();
         }
-      tex(gl.TEXTURE_2D, 16);
+      const t = tex(gl.TEXTURE_2D, 16);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, k);
       gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
@@ -195,7 +198,7 @@ if (SCENE.ground) {
           Math.min(LITE ? 2 : 8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)),
         );
       gl.activeTexture(gl.TEXTURE0);
-      return { o: [X0, Z0], s: [X1 - X0, Z1 - Z0] };
+      return (trackMap = { o: [X0, Z0], s: [X1 - X0, Z1 - Z0], t, w: W, h: H, image: k });
     })();
   // bushes: thick along the crest of the dune, single ones in front
   let sd = 77;

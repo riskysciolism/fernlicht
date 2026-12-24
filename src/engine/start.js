@@ -43,6 +43,8 @@ const {
   FS_B,
   VS_Y,
   FS_Y,
+  VS_M,
+  FS_M,
 } = shaders();
 quit = () => {
   dead = true;

@@ -4,7 +4,7 @@ flat in vec3 ce, ha, X, Y, Z;
 flat in vec3 ex;
 uniform sampler2D G, Q0, Q1, SG;
 uniform mat4 Mp;
-uniform float flow, ssr, ship;
+uniform float flow, ssr, ship, car;
 uniform vec3 acc, sCol;
 uniform vec4 sPos;
 out vec4 o;
@@ -360,8 +360,10 @@ void main() {
   float l1 = length(ld) + 1e-4, f1 = length(fd) + 1e-4;
 #define SH(c, d, l) (c) * ((1. - l) * .32 + max(0., dot(n, d)))
   float sv = sunC.r > .001 && dot(Nn, sunD) > -.05 ? sunSoft(P + Nn * .14) : 0.;
+  if (car < .5 || car > 1.5) sv *= besides(P).x;
   vec3 sc = sunC * sv;
   vec3 E = SH(lc, ld, l1) + SH(fc, fd, f1) + gc * max(0., dot(n, gd)) + sc * max(0., dot(n, sunD));
+  if (car < .5) E += beam(P, n);
   if (sPos.w > 0.) {
     vec3 q = sPos.xyz - P;
     float q2 = dot(q, q);
