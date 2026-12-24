@@ -168,7 +168,7 @@ SCENES.kueste = {
     mid: 1.0,
     track: 3.58 * 0.88,
     reach: 2.75,
-    pause: [45, 330],
+    pause: [150, 780],
     spots: [
       [30, 88],
       [21, 84],
@@ -179,6 +179,112 @@ SCENES.kueste = {
       [13, 66],
     ],
   },
+  // the people who work here: the doors they use, places they go to, how they look and when their day begins and ends
+  crew: (() => {
+    const c = Math.cos(0.16),
+      s = Math.sin(0.16),
+      house = (a, b, y) => [1.5 + c * a - s * b, y, 101 + s * a + c * b],
+      gate = (a, b, y) => [20.4 + c * a - s * b, y, 111.6 + s * a + c * b],
+      floor = 14.67;
+    return {
+      // way: from outside to where they are out of sight; leaf: a sliding door, kind 0 hangs outside the wall, kind 1 is the inner gate of a lock and only closes behind them
+      doors: {
+        haus: {
+          way: [house(14.3, -2.6), house(14.3, -0.7, 1.62), house(14.3, 0.75, 1.7)],
+          leaf: { o: house(15.25, -0.13, 1.66), x: [-c, 0, -s], kind: 0 },
+        },
+        tor: {
+          way: [gate(4.2, -2.4), gate(4.2, -0.3, 1.7), gate(4.2, 4.9, 1.7)],
+          leaf: { o: gate(5.25, 3.7, 1.7), x: [-c, 0, -s], kind: 1 },
+        },
+        // through the service door and up the stairs into the chamber above; there they can be met
+        turm: {
+          way: [
+            T1(-4.4, 30.8),
+            T1(-2.6, 34.6, 2.05),
+            T1(-1, 35, 2.05),
+            T1(5, 35, 2.05),
+            T1(10.5, 33.5, 2.05),
+            T1(11.2, 29.2, 2.05),
+            T1(11.8, 28.0, 2.1),
+            ...[0, 1, 2].map(f => step1(f).map((v, i) => (i === 1 ? v - 1.65 : v))),
+            T1(8.6, 41.65, floor),
+            T1(6.4, 41.6, floor),
+          ],
+          slots: [
+            { at: T1(4.6, 41.0, floor), to: T1(2.0, 40.0, floor), pose: 'work' },
+            { at: T1(5.4, 42.4, floor), to: T1(4.0, 43.6, floor), pose: 'look' },
+          ],
+        },
+      },
+      // place, where they look, what they do there
+      near: [
+        [27.0, 83.2, 26.2, 84, 'work'],
+        [-7.2, 94, -3, 112, 'look'],
+        [-6.4, 121, -7.5, 122.5, 'kneel'],
+        [-5.2, 124.5, -40, 200, 'look'],
+        [7.4, 57, 5.4, 55, 'kneel'],
+        [1.6, 76, -1.4, 76.6, 'work'],
+        [33.6, 92, 28, 88, 'stand'],
+        [15.5, 73, 13.5, 71.5, 'kneel'],
+      ],
+      far: [
+        [7, -72, 60, -160, 'look'],
+        [-9, -44, -10.4, -45.6, 'kneel'],
+        [13, -22, 60, 0, 'look'],
+        [10, 22, 11.4, 23, 'kneel'],
+        [3, -112, -40, -300, 'look'],
+        [15, 44, 16.2, 45.4, 'kneel'],
+        [-11, 6, -12.4, 5, 'work'],
+      ],
+      sea: [
+        [-11, 62, -160, 90, 'look'],
+        [-14, 22, -160, 40, 'look'],
+        [-12, 98, -160, 150, 'look'],
+        [-12, -30, -160, -60, 'look'],
+      ],
+      meet: [
+        [17.5, 91],
+        [31, 97],
+        [8, 88],
+        [3, 60],
+      ],
+      // suit, helmet, pack and its colour, size, pace; home; away: they come with the vehicle
+      people: [
+        { suit: [0.105, 0.097, 0.08], shell: [0.6, 0.62, 0.64], pack: 0, bag: [0.42, 0.44, 0.44], size: 1.0, pace: 1.14, shift: 'frueh', home: 'haus' },
+        { suit: [0.05, 0.053, 0.056], shell: [0.16, 0.17, 0.18], pack: 0, bag: [0.3, 0.32, 0.32], size: 1.04, pace: 1.2, shift: 'tag', home: 'turm' },
+        { suit: [0.15, 0.14, 0.118], shell: [0.62, 0.63, 0.64], pack: 1, bag: [0.75, 0.75, 0.73], size: 0.95, pace: 1.08, shift: 'tag', home: 'haus' },
+        { suit: [0.25, 0.085, 0.022], shell: [0.58, 0.6, 0.62], pack: 3, bag: [0.45, 0.45, 0.45], size: 0.99, pace: 1.12, shift: 'frueh', home: 'tor', tools: true },
+        { suit: [0.082, 0.09, 0.075], shell: [0.6, 0.6, 0.58], pack: 2, bag: [0.6, 0.62, 0.58], size: 1.02, pace: 1.24, shift: 'spaet', home: 'haus' },
+        { suit: [0.092, 0.086, 0.072], shell: [0.42, 0.12, 0.018], pack: 1, bag: [0.32, 0.35, 0.36], size: 0.97, pace: 1.1, shift: 'nacht', home: 'turm' },
+        { suit: [0.066, 0.069, 0.07], shell: [0.6, 0.62, 0.64], pack: 3, bag: [0.5, 0.5, 0.5], size: 1.01, pace: 1.16, driver: true, tools: true },
+        { suit: [0.17, 0.16, 0.138], shell: [0.6, 0.62, 0.64], pack: 0, bag: [0.52, 0.5, 0.44], size: 0.98, pace: 1.12, driver: true },
+      ],
+      // hour and errand; every shift knows several days
+      days: {
+        frueh: [
+          [[5.6, 'change', 'turm'], [6.6, 'round'], [8, 'cab'], [9.5, 'meet'], [11, 'far'], [13, 'sea'], [13.8, 'change', 'haus']],
+          [[5.8, 'round'], [7.2, 'job'], [8.8, 'change', 'tor'], [9.6, 'meet'], [10.8, 'cab'], [12.6, 'change', 'haus'], [13.5, 'sea']],
+          [[5.5, 'sea'], [6.4, 'change', 'tor'], [7.8, 'far'], [10, 'change', 'turm'], [12, 'round'], [13.9, 'change', 'haus']],
+        ],
+        tag: [
+          [[8, 'round'], [9.6, 'meet'], [10.6, 'change', 'tor'], [12.2, 'sea'], [13.4, 'far'], [15.6, 'cab'], [17, 'change', 'haus']],
+          [[8.2, 'far'], [10.2, 'job'], [11.6, 'change', 'turm'], [13, 'meet'], [14.4, 'round'], [16.2, 'sea'], [17.2, 'change', 'haus']],
+          [[7.8, 'job'], [9.8, 'cab'], [11.4, 'round'], [13.2, 'change', 'haus'], [14.6, 'far'], [16.6, 'meet'], [17.4, 'change', 'turm']],
+        ],
+        spaet: [
+          [[14, 'round'], [15.4, 'cab'], [16.8, 'meet'], [18, 'change', 'turm'], [19.8, 'far'], [21.4, 'change', 'haus']],
+          [[14.2, 'change', 'tor'], [15.2, 'far'], [17.2, 'job'], [18.8, 'sea'], [20.4, 'round'], [21.8, 'change', 'haus']],
+          [[13.8, 'sea'], [15, 'job'], [16.6, 'meet'], [18.4, 'cab'], [20, 'change', 'turm'], [21.6, 'round']],
+        ],
+        nacht: [
+          [[22, 'round'], [0.5, 'change', 'haus'], [2.4, 'round'], [4.6, 'change', 'turm']],
+          [[22.4, 'change', 'tor'], [23.8, 'round'], [1.8, 'cab'], [4, 'far'], [5.4, 'change', 'turm']],
+          [[21.8, 'far'], [0.2, 'round'], [3, 'sea'], [5, 'round']],
+        ],
+      },
+    };
+  })(),
   clouds: { y: [58, 190], size: 470, density: 0.024, th: 0.672, wind: 1, calm: 2.2, reach: 900 }, // drifting banks: heights, size of a bank, density, how rare
   lampK: 2,
   damp: 0.1,

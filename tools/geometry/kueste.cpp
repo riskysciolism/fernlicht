@@ -1,5 +1,6 @@
 // Scene "kueste": three concrete towers on a winter coast.
-#include "kueste_crawler.hpp"
+#include "kueste_people.hpp"
+#define HAS_PEOPLE
 #define HAS_GROUND
 #define HAS_MESHES
 void scene() {
@@ -190,6 +191,7 @@ void scene() {
   }
   grit();
   crawler();
+  people();
 }
 
 // ===================== light volume (see bake.cpp) =====================

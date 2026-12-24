@@ -193,6 +193,7 @@ try {
         while (!step.done);
       }
       T.sendRover(step.value);
+      T.crewDepart();
       for (let t = 0; T.rover.line && t < 900; t += 0.05) T.step(0.05, t * 1000);
     });
     expect('ride kept', (await prints()) === 1);
@@ -201,6 +202,26 @@ try {
     expect('ride after reload', (await prints()) === 1);
     await ride.locator('#unprint').evaluate(button => button.click());
     expect('tracks wiped', (await prints()) === 0);
+    // people: errands run to their end, nobody leaves the world, the vehicle never moves without its driver
+    const life = await ride.evaluate(() => {
+      const { T } = window,
+        { folk, rover } = T.crew,
+        seen = { busy: 0, most: 0, ghost: 0, lost: 0, walks: 0 };
+      for (let i = 0; i < 24000; i++) {
+        T.step(0.05, i * 50);
+        if (T.rover.line && Math.abs(T.rover.v) > 0.05 && !rover.seats[0]) seen.ghost++;
+        if (i % 20) continue;
+        const out = T.outside();
+        seen.most = Math.max(seen.most, out);
+        if (out) seen.busy++;
+        if (folk.some(p => !Number.isFinite(p.x + p.y + p.hipY) || (p.shown && p.y < -1))) seen.lost++;
+      }
+      return { ...seen, walks: T.rides.feet.length };
+    });
+    expect(
+      `people ${JSON.stringify(life)}`,
+      life.busy > 0 && life.most < 6 && !life.ghost && !life.lost && life.walks > 0,
+    );
     await ride.context().close();
 
     // changing the scene while the page runs

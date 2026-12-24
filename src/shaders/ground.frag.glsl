@@ -188,7 +188,7 @@ void main() {
   float sv = sunC.r > .0005 && dot(Nn, sunD) > -.05 ? sunSoft(P + Nn * .2) : 0.;
   vec2 by = besides(P);
   vec3 sc = sunC * sv * by.x, E = SH(lc, ld, l1) + SH(fc, fd, f1) + sc * max(0., dot(n, sunD));
-  E = E * by.y + beam(P, n);
+  E = E * by.y + beam(P, n) + torchLight(P, n);
   if (sPos.w > 0.) {
     vec3 q = sPos.xyz - P;
     float q2 = dot(q, q);

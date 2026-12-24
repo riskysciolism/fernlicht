@@ -154,6 +154,21 @@ function haloAdd(e, add) {
       if (l > 6) add(q, 0.5 + l * 0.006, [1, 0.36, 0.06], cur.lamp * (0.12 + 0.3 * k * k) * (1 - 0.4 * day));
     }
   }
+  // a torch dazzles only when it points this way
+  if (crew)
+    for (let i = 0; i < crew.beams.length / 4; i++) {
+      const q = crew.beams.slice(i * 4, i * 4 + 3),
+        d = q.map((v, j) => e[j] - v),
+        l = Math.hypot(...d),
+        f = Math.max(0, dot(d, crew.rays.slice(i * 3, i * 3 + 3)) / l);
+      if (l > 3)
+        add(
+          q.map((v, j) => v + (d[j] / l) * 0.3),
+          0.22 + l * 0.0045,
+          [1, 0.92, 0.78],
+          0.1 + 0.75 * f ** 3,
+        );
+    }
   if (wisp.k > 0.3) {
     const l = Math.hypot(...wisp.p.map((v, i) => e[i] - v));
     add(

@@ -82,7 +82,8 @@ const finish = ({ p, u }) => {
       gl
         .getAttachedShaders(p)
         .map(h => gl.getShaderInfoLog(h))
-        .join('\n') || gl.getProgramInfoLog(p),
+        .join('\n')
+        .trim() || gl.getProgramInfoLog(p),
     );
   const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   gl.useProgram(p);

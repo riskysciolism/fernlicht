@@ -33,6 +33,7 @@ function step(dt, now) {
   loreStep(dt);
   airStep(dt, now);
   roverStep(dt);
+  crewStep(dt);
   {
     const q = air.track && aloft.find(q => q.a.hex === air.track);
     if ((air.track && !air.list.has(air.track)) || walk || fly) air.track = null;
@@ -275,6 +276,16 @@ if (location.hash.startsWith('#test')) {
     lineOf,
     keepRide,
     trackMap,
+    crew,
+    send,
+    footing,
+    wayOnFoot,
+    outside,
+    darkness,
+    crewHalt,
+    crewDepart,
+    packWay,
+    groundAt,
     LITE,
     drift,
     cloudStep,

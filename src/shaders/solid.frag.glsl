@@ -5,6 +5,7 @@ flat in vec3 ex;
 uniform sampler2D G, Q0, Q1, SG;
 uniform mat4 Mp;
 uniform float flow, ssr, ship, car;
+uniform vec2 crew;  // who sits in the parked and in the driving vehicle, one bit a seat
 uniform vec3 acc, sCol;
 uniform vec4 sPos;
 out vec4 o;
@@ -126,11 +127,35 @@ void main() {
       c = vec3(.018, .019, .021) + vec3(.05, .017, .003) * uLight.x * smoothstep(4.4, 5., k.z);
     float ts = (3.35 - L.z) * iv.z;
     k = L + d * ts;
+    float near = te;
     if (ts > 0. && ts < te) {
       vec2 s1 = vec2(abs(k.x) - .72, k.y - 3.02);
       float back = length(max(abs(s1) - vec2(.17, .42), 0.)) - .09,
             head = length(max(abs(s1 - vec2(0, .68)) - vec2(.08, .05), 0.)) - .06, sm = min(back, head);
-      if (sm < 0.) c = vec3(.016, .017, .019) + vec3(.045, .016, .003) * uLight.x * smoothstep(-.12, 0., sm);
+      if (sm < 0.) {
+        c = vec3(.016, .017, .019) + vec3(.045, .016, .003) * uLight.x * smoothstep(-.12, 0., sm);
+        near = ts;
+      }
+    }
+    if (td > 0. && td < near && (L + d * td).z > 4.35) near = td;
+    // those on the seats: helmet and shoulders, two in front, two behind
+    int who = int((car > .5 ? crew.y : crew.x) + .5);
+    for (int i = 0; i < 4; i++) {
+      if ((who >> i & 1) == 0) continue;
+      vec3 h = vec3((i & 1) == 0 ? .72 : -.72, 3.70, i < 2 ? 3.62 : 2.72);
+      for (int j = 0; j < 2; j++) {
+        vec3 rr = j == 0 ? vec3(.30, .37, .21) : vec3(.175, .19, .195), cc = h - vec3(0, j == 0 ? .52 : 0., 0), a = (L - cc) / rr, b = d / rr;
+        float A = dot(b, b), Bh = dot(a, b), D = Bh * Bh - A * (dot(a, a) - 1.);
+        if (D < 0.) continue;
+        float t = (-Bh - sqrt(D)) / A;
+        if (t < 0. || t > near) continue;
+        near = t;
+        vec3 u = a + b * t, nn = normalize(u / rr);
+        vec3 al = j == 0 ? vec3(.10, .092, .075) * (abs(abs(u.x) - .35) < .07 ? .25 : 1.) : vec3(.50, .52, .54);
+        if (j == 1 && u.z > .42 && abs(u.y + .05) < .52) al = vec3(.012, .014, .016) + vec3(.03, .012, .002) * uLight.x * smoothstep(.0, .4, u.y);
+        c = al * (vec3(.42, .46, .50) * uLight.y * (.45 + .55 * max(0., nn.z * .8 + nn.y * .5)) +
+                  vec3(1., .52, .24) * uLight.x * mix(1., .4, min(1., uLight.y)) * (.10 + .32 * max(0., nn.y * .7 + nn.z * .5)));
+      }
     }
     float tw = (4.22 - L.z) * iv.z;
     k = L + d * tw;
@@ -143,6 +168,53 @@ void main() {
     o = vec4(c * (1. - f) * .85 + sk * min(1., f * 1.3 + .07) +
                  sunC * pow(max(0., dot(r, sunD)), 420.) * 2.,
              0);
+    return;
+  }
+  // people: cloth, hard shell and visor
+  if (car > 2.5) {
+    bool cloth = m == 15;
+    vec3 al = vc.rgb;
+    vec2 ux = dFdx(Lp.xy), uy = dFdy(Lp.xy), s = Lp.xy;
+    vec3 r1 = cross(dFdy(P), n), r2 = cross(n, dFdx(P));
+    float sg = dot(cross(dFdx(P), dFdy(P)), n) < 0. ? -1. : 1., ds = length(P - eye), nf = smoothstep(26., 6., ds);
+    vec3 T0 = normalize((r1 * ux.x + r2 * uy.x) * sg + 1e-7), T1 = normalize((r1 * ux.y + r2 * uy.y) * sg + 1e-7);
+    float f = texture(N, s * .9 + .3).r * .6 + texture(N, s * 2.7).g * .4;
+    if (cloth) {
+      // creases run across the limbs
+      vec2 q = s * vec2(.55, 1.5);
+      vec2 e = texture(N, q).r - vec2(texture(N, q + vec2(.012, 0)).r, texture(N, q + vec2(0, .012)).r);
+      n = normalize(n + (T0 * e.x + T1 * e.y) * 2.4 * nf);
+      al *= .72 + .56 * f;
+    } else
+      al *= .88 + .24 * f;
+    // snow on the boots, dust further up
+    float dust = step(0., ex.y) * smoothstep(.55, .05, ex.y) * smoothstep(.50, .74, f + .08 * smoothstep(.3, .0, ex.y));
+    al = mix(al, vec3(.50, .55, .60), dust * .30);
+    vec3 u = uvw(P + Nn * .3);
+    vec4 a = texture(L1, u), b = texture(L2, u);
+    vec3 fd = texture(L3, u).rgb * 2. - 1., ld = b.rgb * 2. - 1.;
+    float ins = indoor(P), l1 = length(ld) + 1e-4, f1 = length(fd) + 1e-4;
+    vec3 lc = lampCol(dec(a.rgb), P), fc = FL * dec(b.a) * SKYF * uLight.y;
+#define SK(c, d, l) (c) * ((1. - l) * .32 + max(0., dot(n, d) * .85 + .15 * l))
+    float sv = sunC.r > .001 && dot(Nn, sunD) > -.05 ? sunSoft(P + Nn * .06) : 0.;
+    if (hBox.w > .5) sv *= besides(P).x;
+    vec3 E = SK(lc, ld, l1) + SK(fc, fd, f1) + sunC * sv * max(0., dot(n, sunD));
+    // light thrown back by the snow
+    E += fc * .22 * max(0., -n.y * .7 + .3) * (1. - ins) + beam(P, n) + torchLight(P, n);
+    if (sPos.w > 0.) {
+      vec3 q = sPos.xyz - P;
+      float q2 = dot(q, q);
+      E += sCol * sPos.w / (q2 + 14.) * max(0., dot(n, q) / sqrt(q2) * .8 + .2);
+    }
+    vec3 r = reflect(-V, n), S = vec3(0);
+    float fre = .04 + .96 * pow(1. - max(0., dot(n, V)), 5.), gl2 = m == 14 ? 1. : cloth ? .0 : .16;
+    if (gl2 > 0.) {
+      float up = smoothstep(-.10, .25, r.y);
+      vec3 sk = FL * uLight.y * mix(vec3(.60, .60, .62), vec3(1.15, 1.1, 1.05), up) * .9 * (1. - ins) + fluence(P + r * 1.6) * .045;
+      S = sk * min(1., fre * 1.2 + .06) * gl2 + (sunC * sv * pow(max(0., dot(r, sunD)), m == 14 ? 260. : 40.) * (m == 14 ? 1.6 : .12));
+      S += lc * pow(max(0., dot(r, normalize(ld + 1e-4))), 30.) * l1 * .05 * gl2;
+    }
+    o = vec4(al * E * .318 + min(S, vec3(6)) + al * (vec3(.05, .075, .085) * uLight.y * (1. - .85 * ins) * mix(.45, 1., smoothstep(10., 70., ds)) + .006), 0);
     return;
   }
   vec3 al = vc.rgb;
@@ -364,6 +436,7 @@ void main() {
   vec3 sc = sunC * sv;
   vec3 E = SH(lc, ld, l1) + SH(fc, fd, f1) + gc * max(0., dot(n, gd)) + sc * max(0., dot(n, sunD));
   if (car < .5) E += beam(P, n);
+  E += torchLight(P, n);
   if (sPos.w > 0.) {
     vec3 q = sPos.xyz - P;
     float q2 = dot(q, q);

@@ -578,6 +578,15 @@ void Crawler::cab() {
           PAINT, cGR * V(1.2f), .012f);
     break;
   }
+  // ladder to the ledge below the door, between the track units
+  for (float s : {-1.f, 1.f}) {
+    for (float z : {1.94f, 2.40f})
+      tube(P, {V(s * 1.62f, 2.02f, z), V(s * 1.86f, 1.90f, z), V(s * 1.90f, 1.74f, z), V(s * 1.90f, .62f, z)},
+           .020f, 6, PAINT, cOR * V(.8f));
+    for (int i = 0; i < 4; i++)
+      block(P, V(s * 1.865f, .66f + i * .31f, 1.94f), V(s * 1.935f, .69f + i * .31f, 2.40f), PAINT, cGM,
+            .005f);
+  }
   lathe(P, V(-1.28f, 4.52f, 3.0f), V(0, 1, 0),
         {{.035f, 0}, {.03f, .08f}, {.012f, .14f}, {.007f, 1.25f}, {0, 1.25f}}, 6, PAINT, cBK);
 }

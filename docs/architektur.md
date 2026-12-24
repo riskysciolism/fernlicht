@@ -64,7 +64,19 @@ Für Körper mit schrägen Flächen gibt es `mesh.hpp`: `hull` bildet die Hülle
 
 `engine/rover.js` schickt das Versorgungsfahrzeug los. `terrain` teilt den Boden in Zellen und sperrt Gebäude, Gerät, Wasser, steile Stellen und alle Standpunkte. `findWay()` würfelt Ziele und Vorlieben und sucht dann einen Weg mit begrenztem Wendekreis, verteilt über viele Bilder. Zufall kommt aus `Math.random()`, keine Fahrt lässt sich vorhersagen.
 
-Die Ketten drucken additiv in `trackMap`, dieselbe Textur, aus der `ground.frag.glsl` die Spuren liest. Rot ist der Matsch, Grün die Tiefe. Mehrfach befahrene Stellen sättigen sich so von selbst. Gespeichert werden die gerundeten Wege im `localStorage` unter `kaskade-spuren`, höchstens 3000. Beim Start druckt `replayRides()` sie erneut.
+Die Ketten drucken additiv in `trackMap`, dieselbe Textur, aus der `ground.frag.glsl` die Spuren liest. Rot ist der Matsch, Grün die Tiefe. Fußabdrücke gehen denselben Weg. Mehrfach befahrene Stellen sättigen sich so von selbst. Gespeichert werden die gerundeten Wege im `localStorage` unter `kaskade-spuren`, höchstens 3000. Beim Start druckt `replayRides()` sie erneut.
+
+### Personen
+
+`engine/people.js` steuert, wer was tut, `engine/figure.js` bewegt und zeichnet die Figuren.
+
+- **Abläufe** sind Generatoren (`ERRANDS`): `yield` gibt die vergangenen Sekunden zurück, `yield* walkTo(…)`, `leaveHouse`, `climbIn` und die übrigen lassen sich aneinanderreihen. Ein neuer Ablauf ist eine weitere Funktion dort und ein Eintrag in `days` der Szene.
+- **Der Tag** kommt aus `SCENE.crew.days`: je Dienst mehrere Varianten, Uhrzeiten um bis zu 25 Minuten verschoben. `limit()` begrenzt, wie viele gleichzeitig unterwegs sind. Bleibt es lange leer, sucht sich jemand etwas. Es gilt die Tageszeit der Szene, nicht die Uhr.
+- **Ort** einer Person ist `at`: ein Gebäude, `parked`, `rover`, `away` oder `null` für draußen. `away` sind alle, die mit dem Fahrzeug fort sind. Das Fahrzeug startet nur, wenn dort ein Fahrer ist, und an Halten wartet es, bis `crewBusy()` verneint.
+- **Wege zu Fuß** sucht `wayOnFoot()` auf einem Raster aus `terrainFor()`, derselben Funktion, die auch das Gelände des Fahrzeugs sperrt, nur mit anderen Maßen.
+- **Figuren** bestehen aus 15 starren Gliedern. Die Nummern stehen in `tools/geometry/kueste_people.hpp` und `JOINT` in `figure.js` und müssen zusammenpassen. Die Füße werden aufgesetzt und bleiben stehen, bis sie wieder dran sind, Hüfte und Knie ergeben sich daraus.
+- **Licht:** Für den Boden steht jede Person als aufrechte Form in `folk[]`, Taschenlampen stehen in `tPos[]`/`tDir[]` (`common.glsl`). Auf Handys sind es weniger. Wer auf den Sitzen sitzt, wird im Glas der Kabine gerechnet (`crew` in `solid.frag.glsl`).
+- **Türen** sind eigene Teile, die erst beim Öffnen gezeichnet werden. Die Wand dahinter bleibt, wie sie ist.
 
 Steht der Betrachter im Weg, hält das Fahrzeug und fährt nach einer halben Minute zurück.
 
@@ -84,6 +96,7 @@ Die Beschreibung steht in `src/scenes/<id>.js`.
 | `falls`, `steam`, `streams` | Wasserfälle, Dampfstellen, Wasserstrahlen (optional) |
 | `ground`, `tide`, `surf`, `tracks`, `rail` | Gelände und Meer, Gezeiten, Brandungsklang, Fahrspuren, Weg des nächtlichen Lichts (optional) |
 | `rover` | Fahrzeug: Maßstab, Achsabstand, Spurweite, Ziele, Pausen (optional) |
+| `crew` | Personen: Türen, Orte, Aussehen, Dienste und Tagesabläufe (optional, braucht `rover`) |
 | `upright` | hält Senkrechte beim Hochsehen senkrecht (optional) |
 
 Dazu kommen fünf Funktionen in `src/scenes/<id>.glsl`: `indoor` (Innenraum), `dryRoom` (bleibt trocken), `sprayAt` (Gischt), `special` (eigene Oberflächen) und `den` (Nebeldichte).

@@ -18,18 +18,22 @@ const GRID = 0.5, // the way is stored in steps of this length
   KEY = 'kaskade-spuren';
 const rides = {
   list: [],
+  feet: [], // where people walked, kept the same way
   load() {
     try {
-      this.list = JSON.parse(localStorage.getItem(KEY))?.[SCENE.id] ?? [];
+      const all = JSON.parse(localStorage.getItem(KEY));
+      this.list = all?.[SCENE.id] ?? [];
+      this.feet = all?.[SCENE.id + '-fuss'] ?? [];
     } catch {}
   },
   save() {
     try {
       const all = JSON.parse(localStorage.getItem(KEY)) ?? {};
       all[SCENE.id] = this.list;
+      all[SCENE.id + '-fuss'] = this.feet;
       localStorage.setItem(KEY, JSON.stringify(all));
     } catch {}
-    $('unprint').hidden = !this.list.length;
+    $('unprint').hidden = !this.list.length && !this.feet.length;
   },
 };
 // ways are kept as steps of a tenth of a metre, two bytes each
@@ -100,8 +104,9 @@ const onLine = (L, s) => {
 };
 
 // ----- where it can go
-const terrain = (() => {
-  if (!rover) return null;
+// closed cells for something that needs so much room: reach to the side, headroom, step, lowest and highest ground, steepest slope
+const terrainFor = ({ reach, head, step, low, high, steep }) => {
+  if (!SCENE.tracks) return null;
   const [X0, Z0, X1, Z1] = SCENE.tracks.box,
     W = X1 - X0,
     H = Z1 - Z0;
@@ -110,8 +115,7 @@ const terrain = (() => {
   const build = () => {
     shut = new Uint8Array(W * H);
     use = new Float32Array(W * H);
-    const g = new Float32Array(W * H),
-      reach = SCENE.rover.reach;
+    const g = new Float32Array(W * H);
     for (let j = 0, i = 0; j < H; j++)
       for (let k = 0; k < W; k++, i++) {
         const x = X0 + k + 0.5,
@@ -119,7 +123,7 @@ const terrain = (() => {
         g[i] = groundAt(x, z);
         const dx = groundAt(x + 2, z) - groundAt(x - 2, z),
           dz = groundAt(x, z + 2) - groundAt(x, z - 2);
-        if (g[i] < 0.42 || g[i] > 3.1 || Math.abs(dx) > 0.95 || Math.abs(dz) > 0.95) shut[i] = 1;
+        if (g[i] < low || g[i] > high || Math.abs(dx) > steep || Math.abs(dz) > steep) shut[i] = 1;
       }
     const near = (x0, x1, z0, z1, f) => {
       const a = Math.max(0, Math.floor(x0 - reach - X0)),
@@ -141,7 +145,7 @@ const terrain = (() => {
           s = Math.sin(p[12]),
           c = Math.cos(p[12]);
         near(p[2] - ex, p[2] + ex, p[4] - ez, p[4] + ez, (x, z, h) => {
-          if (p[3] - ey > h + 4.6 || p[3] + ey < h + 0.14) return false;
+          if (p[3] - ey > h + head || p[3] + ey < h + step) return false;
           const dx = x - p[2],
             dz = z - p[4],
             u = flat ? Math.abs(dx * c - dz * s) - p[5] : Math.abs(dx) - ex,
@@ -157,7 +161,7 @@ const terrain = (() => {
             y = p[3] + ((p[6] - p[3]) * i) / n,
             z = p[4] + ((p[7] - p[4]) * i) / n;
           near(x - r, x + r, z - r, z + r, (a, b, h) => {
-            if (y - r > h + 4.6 || y + r < h + 0.45) return false;
+            if (y - r > h + head || y + r < h + Math.max(step, 0.45)) return false;
             return Math.hypot(a - x, b - z) < reach + r;
           });
         }
@@ -196,7 +200,10 @@ const terrain = (() => {
       use?.fill(0);
     },
   };
-})();
+};
+const terrain = rover
+  ? terrainFor({ reach: SCENE.rover.reach, head: 4.6, step: 0.14, low: 0.42, high: 3.1, steep: 0.95 })
+  : null;
 
 // ----- finding a way: a search over places and 24 headings, a slice of work per picture so nothing stutters
 function* findWay() {
@@ -226,9 +233,18 @@ function* findWay() {
     },
     habit = rnd() * 0.55, // how much it likes ruts that are there
     // keep away from where somebody stands and looks
-    eyes = [S.cam, ...Object.values(SCENE.views), ...(LS.get().views?.[SCENE.id]?.own ?? [])]
+    eyes = [
+      ...(crew
+        ? crewSeen()
+            .filter(p => p.out && p.v < 0.1)
+            .map(p => ({ x: p.x, y: p.y, z: p.z, r: 3 }))
+        : []),
+      S.cam,
+      ...Object.values(SCENE.views),
+      ...(LS.get().views?.[SCENE.id]?.own ?? []),
+    ]
       .filter(v => T.cell(v.x, v.z) >= 0 && v.y < groundAt(v.x, v.z) + 6)
-      .map(v => [v.x, v.z, v === S.cam ? 7 : 5]),
+      .map(v => [v.x, v.z, v.r ?? (v === S.cam ? 7 : 5)]),
     open = (x, z) => {
       const c = T.cell(x, z);
       return c >= 0 && !shut[c] && !eyes.some(e => Math.hypot(e[0] - x, e[1] - z) < e[2]);
@@ -448,6 +464,24 @@ const printer =
         }
         if (V.length > 60000) this.flush();
       },
+      // one boot
+      foot(x, z, a, k) {
+        const s = Math.sin(a),
+          c = Math.cos(a),
+          p = (u, v) => [
+            (x + c * u * 0.135 + s * v * 0.235 - trackMap.o[0]) / trackMap.s[0],
+            (z - s * u * 0.135 + c * v * 0.235 - trackMap.o[1]) / trackMap.s[1],
+            10 + u,
+            v,
+            k,
+          ],
+          A = p(-1, -1),
+          B = p(1, -1),
+          C = p(1, 1),
+          D = p(-1, 1);
+        V.push(...A, ...B, ...C, ...A, ...C, ...D);
+        if (V.length > 60000) this.flush();
+      },
       flush() {
         if (!V.length) return;
         gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
@@ -486,12 +520,15 @@ const printer =
       },
     };
   })();
-let replay = 0;
+let replay = 0,
+  replayed = 0;
 if (rover) {
   rides.load();
-  $('unprint').hidden = !rides.list.length;
+  $('unprint').hidden = !rides.list.length && !rides.feet.length;
   $('unprint').onclick = () => {
     rides.list = [];
+    rides.feet = [];
+    replay = replayed = 0;
     rides.save();
     terrain.clear();
     printer.clear();
@@ -505,6 +542,15 @@ function replayRides(n) {
     try {
       const L = lineOf(unpackWay(rides.list[replay]));
       printer.add(L, 0, (L.n - 1) * GRID, 1);
+    } catch {}
+  for (n *= 2; replayed < rides.feet.length && n > 0; replayed++, n--)
+    try {
+      const L = lineOf(unpackWay(rides.feet[replayed]));
+      for (let s = 0, i = 0; s < (L.n - 1) * GRID; s += 0.69 / 2, i++) {
+        const p = onLine(L, s),
+          o = i & 1 ? 0.1 : -0.1;
+        printer.foot(p.x + Math.cos(p.a) * o, p.z - Math.sin(p.a) * o, p.a, 1);
+      }
     } catch {}
 }
 if (rover) {
@@ -546,7 +592,7 @@ G0.addEventListener('pagehide', () => rover?.line && keepRide(), { signal: leash
 const car = { on: false, m: null, units: [], roll: 0 };
 function roverStep(dt) {
   if (!rover) return;
-  if (replay < rides.list.length) {
+  if (replay < rides.list.length || replayed < rides.feet.length) {
     replayRides(25);
     printer.flush();
   }
@@ -559,12 +605,15 @@ function roverStep(dt) {
       const q = search.next();
       if (q.done) {
         search = null;
-        if (q.value) sendRover(q.value);
-        else rover.next = 20;
+        if (q.value) {
+          sendRover(q.value);
+          crewDepart();
+        } else rover.next = 20;
       }
       return;
     }
-    if ((rover.next -= dt) < 0) search = findWay();
+    // it goes nowhere without somebody to drive it
+    if ((rover.next -= dt) < 0 && driverThere()) search = findWay();
     return;
   }
   const L = rover.line,
@@ -600,12 +649,28 @@ function roverStep(dt) {
       keepRide();
       rover.back = true;
     }
+    // the same for people; whoever stands there makes room
+    for (const p of crew ? crewSeen() : []) {
+      if (!p.out || Math.hypot(p.x - car.c?.[0], p.z - car.c?.[2]) > 28) continue;
+      for (let a = 0; a < 16; a += 1) {
+        const f = onLine(L, rover.s + hb + a);
+        if (Math.hypot(p.x - f.x, p.z - f.z) > 2.3) continue;
+        p.shoo = true;
+        want = Math.min(want, Math.sqrt(2.4 * Math.max(0, a - 3)));
+        break;
+      }
+    }
     if (rover.back) want = -2.5;
+    if (crew && !crew.rover.seats[0]) want = 0;
     rover.v += Math.max(-1.6 * dt, Math.min(0.9 * dt, want - rover.v));
     if (stop && !rover.back && stop[0] - rover.s < 0.12) {
       rover.v = 0;
+      if (!stop.seen) {
+        stop.seen = true;
+        crewHalt(stop);
+      }
       stop[1] -= dt;
-      if (stop[1] < 0) L.stops.shift();
+      if (stop[1] < 0 && !crewBusy()) L.stops.shift();
     }
     if (!rover.back) rover.v = Math.max(0, rover.v);
     rover.s += rover.v * dt;
@@ -627,7 +692,10 @@ function roverStep(dt) {
       terrain.wear(L);
       rover.line = null;
       car.on = false;
-      rover.next = R.pause[0] + Math.random() ** 1.6 * (R.pause[1] - R.pause[0]);
+      crewGone();
+      // fewer errands at night
+      rover.next =
+        (R.pause[0] + Math.random() ** 1.6 * (R.pause[1] - R.pause[0])) * (crew && limit() < 2 ? 2.4 : 1);
       return;
     }
   }

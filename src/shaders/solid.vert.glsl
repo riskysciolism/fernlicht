@@ -4,7 +4,9 @@ layout(location = 2) in vec4 B;
 layout(location = 3) in vec4 C;
 layout(location = 4) in vec2 D;
 uniform mat4 M, Mm;
-uniform float ship, car;    // car: 1 body, 2 track unit of the vehicle that drives
+uniform float ship, car;    // car: 1 body, 2 track unit of the vehicle that drives and doors, 3 a person
+uniform vec4 bone[45];     // three rows for each of 15 limbs
+uniform vec3 tintA, tintB;  // suit; helmet and pack
 uniform vec4 belt[36];     // places of the shoes: height, along, direction there
 uniform vec3 wheel[10];    // height, along, radius
 uniform vec3 roll;         // belt moved on by so many places, metres rolled, number of shoes
@@ -28,7 +30,15 @@ void main() {
     X = vec3(1, 0, 0);
     Y = vec3(0, 1, 0);
     Z = vec3(0, 0, 1);
-    if (car > .5) {
+    if (car > 2.5) {
+      int tag = int(B.y - 1999.5), b = ((tag & 31) - 1) * 3;
+      ex.y = P.y;
+      if ((tag & 32) > 0) vc.rgb *= tintA;
+      if ((tag & 64) > 0) vc.rgb *= tintB;
+      vec4 p = vec4(P, 1);
+      P = vec3(dot(bone[b], p), dot(bone[b + 1], p), dot(bone[b + 2], p));
+      Nn = normalize(vec3(dot(bone[b].xyz, Nn), dot(bone[b + 1].xyz, Nn), dot(bone[b + 2].xyz, Nn)));
+    } else if (car > .5) {
       float tag = B.y - 2000.;
       if (v.w > 12.5) {
         vc.rg = normalize(vec2(Mm[2].x, Mm[2].z));

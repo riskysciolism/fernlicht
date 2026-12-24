@@ -97,5 +97,7 @@ const meshes = (() => {
     still.shoes = src.belt.length;
     still.pitch = src.pitch;
   }
+  // people: the figure, four packs, opening and leaf of the cab door, two sliding doors, a lobby
+  if (src.crew) still.folk = place([...src.crew, ...src.hatch, ...src.doors].map(k => [k]));
   return still;
 })();

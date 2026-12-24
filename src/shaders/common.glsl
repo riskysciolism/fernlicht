@@ -49,14 +49,48 @@ vec3 beam(vec3 P, vec3 n) {
   return vec3(1, .90, .74) * hPos.w * smoothstep(.60, .985, dot(-q, hDir) / l) / (q2 + 70.) *
          max(0., dot(n, q) / l * .85 + .15);
 }
+// torches people carry
+uniform vec4 tPos[4];
+uniform vec3 tDir[4];
+uniform highp int torches;
+vec3 torchLight(vec3 P, vec3 n) {
+  float s = 0.;
+  for (int i = 0; i < torches; i++) {
+    vec3 q = tPos[i].xyz - P;
+    float q2 = dot(q, q);
+    if (q2 > 900.) continue;
+    float l = sqrt(q2), c = dot(-q, tDir[i]) / l;
+    s += tPos[i].w * (smoothstep(.90, .985, c) + .10 * smoothstep(.55, .95, c)) / (q2 + 6.) * max(0., dot(n, q) / l * .8 + .2);
+  }
+  return vec3(1, .93, .80) * s;
+}
+// people as upright shapes that take away light: place of the feet, height
+uniform vec4 folk[8];
+uniform highp int folks;
+vec2 behind(vec3 P) {
+  vec2 r = vec2(1);
+  float dd = max(dot(sunD.xz, sunD.xz), 1e-3);
+  for (int i = 0; i < folks; i++) {
+    vec2 q = folk[i].xz - P.xz;
+    float q2 = dot(q, q);
+    if (q2 > 700.) continue;
+    float t = max(0., dot(q, sunD.xz) / dd), y = (P.y + t * sunD.y - folk[i].y) / folk[i].w,
+          h = length(q - sunD.xz * t), w = mix(.235, .15, smoothstep(.80, .88, y)) * folk[i].w * .56, e = .03 + t * .012;
+    r.x = min(r.x, 1. - .88 * smoothstep(w + e, w - e, h) * smoothstep(1.02, .99, y) * step(.02, t));
+    r.y = min(r.y, 1. - .68 * exp(-q2 * 4.5) * smoothstep(.9, .1, P.y - folk[i].y));
+  }
+  r.y *= 1. - .34 * (1. - r.x) * min(1., sunC.r * .04);
+  return r;
+}
 vec3 inBox(vec3 v) {
   return vec3(v.x * hTurn.y - v.z * hTurn.x, v.y, v.x * hTurn.x + v.z * hTurn.y);
 }
 // x: how much sun gets past it, y: how much sky the ground beneath still sees
 vec2 besides(vec3 P) {
-  if (hBox.w < .5) return vec2(1);
+  vec2 r = behind(P);
+  if (hBox.w < .5) return r;
   vec3 p = inBox(P - hBox.xyz);
-  if (dot(p.xz, p.xz) > 900.) return vec2(1);
+  if (dot(p.xz, p.xz) > 900.) return r;
   // two boxes: the tall cab in front, the load behind it
   vec3 iv = 1. / (inBox(sunD) + vec3(1e-4));
   float lit = 1.;
@@ -68,7 +102,7 @@ vec2 besides(vec3 P) {
     lit = min(lit, 1. - .92 * smoothstep(0., .45, t1 - max(t0, 0.)));
   }
   vec2 o = max(abs(p.xz) - vec2(1.75, 3.9), 0.);
-  return vec2(lit, 1. - .78 * exp(-dot(o, o) * 1.6) * smoothstep(1.6, .1, p.y));
+  return r * vec2(lit, 1. - .78 * exp(-dot(o, o) * 1.6) * smoothstep(1.6, .1, p.y));
 }
 vec3 fluence(vec3 p) {
   vec3 u = uvw(p);

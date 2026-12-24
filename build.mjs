@@ -56,6 +56,8 @@ const ENGINE = [
   'flight-label',
   'ground',
   'rover',
+  'figure',
+  'people',
   'night-light',
   'targets',
   'sun-shadow',

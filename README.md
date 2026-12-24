@@ -20,7 +20,11 @@ Interaktive 3D-Szenen im Browser, gemacht, um sie beim Arbeiten im Hintergrund l
 
 Die Leiste links oben führt zu Szenen, Positionen, Rundgang und Vollbild. Unter **Positionen** speicherst du deinen jetzigen Standpunkt unter eigenem Namen, löschst eigene wieder und blendest vorgegebene aus. Positionen und Einstellungen merkt sich der Browser. Unter **Steuerung → Hilfe** geht es zurück auf Standard, wahlweise mit oder ohne deine eigenen Positionen.
 
-An der Küste ist ein Versorgungsfahrzeug unterwegs. Es sucht sich jede Fahrt neu aus und macht dazwischen unterschiedlich lange Pausen. Seine Spuren bleiben und werden mit jeder Überfahrt tiefer, auch über das Schließen der Seite hinaus. Unter „Steuerung → Szene und Licht“ lässt es sich abschalten, dort verwischst du auch die Spuren.
+An der Küste ist ein Versorgungsfahrzeug unterwegs. Es sucht sich jede Fahrt neu aus und macht dazwischen unterschiedlich lange Pausen. Ohne Fahrer bewegt es sich nicht, bis zu drei weitere Personen fahren mit. Spuren bleiben und werden mit jeder Überfahrt tiefer, auch über das Schließen der Seite hinaus. 
+
+Auf dem Gelände arbeiten acht Personen in Schutzanzügen. Sie haben Früh-, Tag-, Spät- oder Nachtdienst, gehen Runden, treffen sich, schauen aufs Meer, steigen in Fahrzeuge und verschwinden in Gebäuden. Meist sind eine oder zwei draußen, nachts höchstens eine. Wird es dunkel oder trüb, schalten sie Taschenlampen ein.
+
+Unter „Steuerung → Szene und Licht“ lassen sich Fahrzeug und Personen abschalten, dort verwischst du auch alle Spuren.
 
 Mit `#szene=kueste` oder `#szene=schacht` an der Adresse öffnet sich direkt eine bestimmte Szene.
 

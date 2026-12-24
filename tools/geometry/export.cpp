@@ -116,7 +116,13 @@ int main(int argc, char** argv) {
     fprintf(j, "],\"wheels\":[");
     for (size_t k = 0; k < WHEEL.size(); k++)
       fprintf(j, "%s[%.4g,%.4g,%.4g]", k ? "," : "", WHEEL[k][0], WHEEL[k][1], WHEEL[k][2]);
-    fprintf(j, "],\"car\":[%d,%d]}", CAR_BODY, CAR_UNIT);
+    fprintf(j, "],\"car\":[%d,%d]", CAR_BODY, CAR_UNIT);
+#ifdef HAS_PEOPLE
+    fprintf(j, ",\"crew\":[");
+    for (size_t k = 0; k < CREW.size(); k++) fprintf(j, "%s%d", k ? "," : "", CREW[k]);
+    fprintf(j, "],\"hatch\":[%d,%d],\"doors\":[%d,%d,%d]", HATCH, HATCH + 1, LEAF, GATE, LOBBY);
+#endif
+    fprintf(j, "}");
     printf("belt %zu shoes, %zu wheels\n", BELT.size(), WHEEL.size());
     printf("%zu triangles in %zu parts, placed %zu times\n", total, PARTS.size(), INST.size());
   }
