@@ -122,7 +122,7 @@ const seer = (() => {
   gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b);
   gl.bufferData(gl.PIXEL_PACK_BUFFER, 160, gl.STREAM_READ);
   gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-  return { f, b, fence: null, ids: [], seen: new Map(), uv: new Float32Array(80) };
+  return { f, b, fence: null, at: 0, ids: [], seen: new Map(), uv: new Float32Array(80) };
 })();
 const onScreen = (p, e) => {
   const v = p.map((x, i) => x - e[i]),
@@ -142,7 +142,10 @@ function airLook(e, res) {
     seer.seen.clear();
     seer.ids.forEach((h, i) => seer.seen.set(h, o[i * 4] > 110));
   }
-  if (!aloft.length) return;
+  // whether something hides a ship need not be asked in every frame
+  const now = performance.now();
+  if (!aloft.length || now - seer.at < 70) return;
+  seer.at = now;
   seer.uv.fill(-1);
   seer.ids = aloft.map((q, i) => {
     const s = q.p && onScreen(q.p, e);
@@ -163,6 +166,8 @@ function airLook(e, res) {
   gl.bindVertexArray(nil);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   gl.bindBuffer(gl.PIXEL_PACK_BUFFER, seer.b);
+  // fresh storage each time: Chrome otherwise drops its copy for quick reading and complains about it
+  gl.bufferData(gl.PIXEL_PACK_BUFFER, 160, gl.STREAM_READ);
   gl.readPixels(0, 0, 40, 1, gl.RGBA, gl.UNSIGNED_BYTE, 0);
   gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
   seer.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
