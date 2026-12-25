@@ -24,7 +24,7 @@ const ROOT = dirname(fileURLToPath(import.meta.url));
 const DIST = join(ROOT, 'dist');
 
 // Order in the scene menu; the first one is the default.
-const SCENES = ['schacht', 'kueste'];
+const SCENES = ['schacht', 'kueste', 'outpost'];
 
 // Lives as long as the page.
 const APP = [
@@ -59,6 +59,10 @@ const ENGINE = [
   'rover',
   'figure',
   'people',
+  'dish',
+  'land',
+  'displays',
+  'panes',
   'night-light',
   'targets',
   'sun-shadow',
@@ -67,6 +71,7 @@ const ENGINE = [
   'picking',
   'input',
   'sound',
+  'room-sound',
   'loop',
 ];
 

@@ -47,6 +47,16 @@ const {
   FS_H,
   VS_M,
   FS_M,
+  VS_O,
+  FS_O,
+  VS_N,
+  FS_N,
+  VS_I,
+  FS_I,
+  VS_PIC,
+  FS_PIC,
+  VS_PANE,
+  FS_PANE,
 } = shaders();
 quit = () => {
   dead = true;

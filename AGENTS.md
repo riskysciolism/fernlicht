@@ -1,6 +1,6 @@
 # Hinweise für Coding-Agenten
 
-Interaktive 3D-Szenen in reinem WebGL 2, ohne Laufzeit-Bibliotheken. Eine App, mehrere Szenen (`schacht`, `kueste`), veröffentlicht als statische Seite auf GitHub Pages. Hintergründe stehen in `docs/architektur.md`. Lies die Datei, bevor du Shader, Lichtvolumen, Geometrie oder den Szenenwechsel änderst.
+Interaktive 3D-Szenen in reinem WebGL 2, ohne Laufzeit-Bibliotheken. Eine App, mehrere Szenen (`schacht`, `kueste`, `outpost`), veröffentlicht als statische Seite auf GitHub Pages. Hintergründe stehen in `docs/architektur.md`. Lies die Datei, bevor du Shader, Lichtvolumen, Geometrie oder den Szenenwechsel änderst.
 
 ## Befehle
 
@@ -8,7 +8,7 @@ Interaktive 3D-Szenen in reinem WebGL 2, ohne Laufzeit-Bibliotheken. Eine App, m
 node build.mjs                # baut dist/ samt Syntaxprüfung, braucht keine Pakete
 node build.mjs --serve        # zusätzlich http://localhost:8080, baut bei Änderungen neu
 npm install && npx playwright install chromium   # einmalig für den Test
-npm test                      # beide Szenen, Handy, Menü, Fahrzeug, Personen, Szenenwechsel, Einzeldatei; Bilder in tests/out/
+npm test                      # alle Szenen, Handy, Menü, Fahrzeug, Personen, Szenenwechsel, Einzeldatei; Bilder in tests/out/
 npm test -- kueste 2026-12-24T16:30Z 0 Diensttür # ein Bild: Szene, Zeit, Wettercode, Ansicht
 npm run format                # Prettier für JS, CSS, HTML
 tools/scene.sh kueste         # Geometrie aus C++ neu erzeugen (g++)
@@ -47,6 +47,9 @@ tools/scene.sh kueste --light # zusätzlich das Licht neu backen (dauert 10 bis 
 - **Das fahrende Fahrzeug ist ein eigenes Teil.** `scenes/kueste/scene.json` enthält es als `car`, Kettenglieder und Räder tragen Nummern (`MT.tag`) und werden im Shader bewegt. `SCENE.rover` in `src/scenes/kueste.js` legt Maße, Ziele und Pausen fest, `engine/rover.js` sucht die Wege. Ohne das Feld gibt es in der Szene kein Fahrzeug.
 - **Spuren sind gespeicherte Fahrten.** `LS` hält unter `kaskade-spuren` die Wege, nicht das Bild. Beim Laden werden sie neu in die Spurkarte gedrückt. Wer das Format in `rover.js` ändert, muss alte Einträge verwerfen oder umrechnen.
 - **Personen brauchen kein neues Licht.** Figuren, Türen und Leitern sind Teile in `m`, sie ändern weder `p` noch Lampen. Sobald ein Grundkörper dazukommt, gilt wieder `--light`.
+- **Das Gelände des Outposts entsteht im Browser.** Felswände, Berge, Bäume und Stadtlichter rechnet `engine/land.js` beim Start aus `SCENE.land`, gespeichert ist davon nichts. Der Zufall dort ist fest, ein Aufruf mehr verschiebt alles danach.
+- **Das Pult folgt der Vorlage.** In `outpost_room.hpp` setzen `P1.at(u, v)` und `desk(u, v)` Dinge über ihre Bildpunkte im Referenzbild (1796 × 1010). Die erste Ansicht in `src/scenes/outpost.js` gehört dazu und darf sich nicht einzeln ändern. Die beiden Fensterebenen stehen dreimal: C++, `inside`/`bounds` und `indoor` in `outpost.glsl`.
+- **Bildschirme brauchen eine Quelle.** Echte Werte zeigen, wo die Seite welche hat. Neue Bilder bekommen eine Nummer in `SIZE` und eine Zeichenfunktion in `ink` (`engine/displays.js`).
 - **Es soll ruhig bleiben.** Neue Abläufe über `limit()` und lange Pausen laufen lassen, nicht mehr Personen gleichzeitig zeigen.
 - **Zufallsfolgen in C++ sind fest.** Ein zusätzlicher Aufruf von `r()` mitten in einer Funktion verschiebt alles, was danach kommt. Neues gehört ans Ende oder bekommt einen eigenen `R r{…}`.
 
@@ -65,7 +68,7 @@ tools/scene.sh kueste --light # zusätzlich das Licht neu backen (dauert 10 bis 
 
 1. `node build.mjs` läuft durch.
 2. `npm test` meldet `no errors`.
-3. Bei sichtbaren Änderungen die Bilder in `tests/out/` ansehen, bei Tag und bei Nacht, in beiden Szenen, am PC und als `*-handy`.
+3. Bei sichtbaren Änderungen die Bilder in `tests/out/` ansehen, bei Tag und bei Nacht, in allen Szenen, am PC und als `*-handy`.
 4. `dist/` und `tests/out/` werden nicht eingecheckt.
 
 Neue externe Dienste, Schriften oder Bibliotheken nur nach Rücksprache. Sie gehören dann auch in den Abschnitt „Dienste und Datenschutz“ der `README.md`.

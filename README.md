@@ -2,9 +2,9 @@
 
 Interaktive 3D-Szenen im Browser, gemacht, um sie beim Arbeiten im Hintergrund laufen zu lassen. Uhrzeit, Sonnenstand, Wetter, Wind, Gezeiten und Flugverkehr richten sich nach deinem Standort. Alles läuft in reinem WebGL 2, ohne Bibliotheken.
 
-| Kaskade im Schacht | Türme an der Küste |
-| --- | --- |
-| ![Kaskade im Schacht](scenes/schacht/poster.jpg) | ![Türme an der Küste](scenes/kueste/poster.jpg) |
+| Kaskade im Schacht | Türme an der Küste | Mountain Outpost |
+| --- | --- | --- |
+| ![Kaskade im Schacht](scenes/schacht/poster.jpg) | ![Türme an der Küste](scenes/kueste/poster.jpg) | ![Mountain Outpost](scenes/outpost/poster.jpg) |
 
 ## Bedienung
 
@@ -24,9 +24,11 @@ An der Küste ist ein Versorgungsfahrzeug unterwegs. Es sucht sich jede Fahrt ne
 
 Auf dem Gelände arbeiten acht Personen in Schutzanzügen. Sie haben Früh-, Tag-, Spät- oder Nachtdienst, gehen Runden, schweißen und schrauben, messen, nehmen Bodenproben, sitzen auf der Bank, schauen aufs Meer, steigen in Fahrzeuge und verschwinden in Gebäuden. Meist sind eine oder zwei draußen, nachts noch weniger. Wird es dunkel oder trüb, schalten sie Taschenlampen ein.
 
-Unter „Steuerung → Szene und Licht“ lassen sich Fahrzeug und Personen abschalten, dort verwischst du auch alle Spuren.
+Im **Mountain Outpost** betreibst du ein Radioteleskop. Es folgt echten Quellen wie Cassiopeia A, dem Krebsnebel oder einem Pulsar an ihrem wahren Platz am Himmel deines Ortes und schwenkt nach einer Weile zur nächsten. Die Bildschirme zeigen, wohin es schaut, dazu Uhrzeit, Wetter, Wind und die Flüge in der Nähe. Vier Außenkameras liefern laufend neue Bilder. Die gezeigten Empfangskurven sind nachgebildet. Regen trifft die Scheiben je nach Windrichtung, läuft an ihnen herunter und trocknet wieder.
 
-Mit `#szene=kueste` oder `#szene=schacht` an der Adresse öffnet sich direkt eine bestimmte Szene.
+Unter „Steuerung → Szene und Licht“ lassen sich an der Küste Fahrzeug und Personen abschalten, dort verwischst du auch alle Spuren.
+
+Mit `#szene=kueste`, `#szene=schacht` oder `#szene=outpost` an der Adresse öffnet sich direkt eine bestimmte Szene.
 
 Handys und Tablets bekommen automatisch eine leichtere Fassung. Unter „Steuerung → Bild und Ton“ lässt sie sich mit „Mobil“ auch auf schwachen Rechnern einschalten oder mit „Hoch“ auf einem starken Tablet abschalten.
 

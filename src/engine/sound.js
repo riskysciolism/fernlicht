@@ -118,10 +118,12 @@ function hear() {
     be = inside(c),
     near = 14 / (d + 14),
     W = sky();
+  // without water the same noise is the wind round the house
+  const gale = SCENE.gale ? Math.min(1, 0.14 + (wind.x ** 2 + wind.z ** 2) ** 0.5 * 0.045) : 0;
   const sw = SCENE.surf ? 0.62 + 0.42 * Math.cos(0.72 * (time + 1) - 1.9) : 1;
   au.set(
-    val('stop') ? 0 : (val('flow') / 100) * (0.42 + 0.4 * near) * sw * (be ? 0.45 : 1),
-    val('stop') ? 0 : W.rain * (be ? 0.05 : 0.2),
+    val('stop') ? 0 : (gale || (val('flow') / 100) * (0.42 + 0.4 * near) * sw) * (be ? 0.45 : 1),
+    val('stop') ? 0 : W.rain * (be ? (panes ? 0.11 : 0.05) : 0.2),
     be ? 420 : 750 + 900 * near,
     $('snd').checked ? (val('vol') / 100) ** 1.6 * 1.5 : 0,
     au.x.currentTime,

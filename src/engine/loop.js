@@ -35,6 +35,8 @@ function step(dt, now) {
   airStep(dt, now);
   roverStep(dt);
   crewStep(dt);
+  scopeStep(dt);
+  paneStep(dt);
   {
     const q = air.track && aloft.find(q => q.a.hex === air.track);
     if ((air.track && !air.list.has(air.track)) || walk || fly) air.track = null;
@@ -51,7 +53,7 @@ function step(dt, now) {
   }
   eyeE = E(
     eyeE,
-    (inside(c) ? (SCENE.id === 'kueste' ? 2.3 : 1.75) : 1) * (1 + 0.9 * (1 - Math.min(1, cur.flood))),
+    (inside(c) ? (SCENE.eyes ?? 1.75) : 1) * (1 + 0.9 * (1 - Math.min(1, cur.flood))),
     1 - Math.exp(-dt * 1.6),
   );
   const run = !val('stop');
@@ -181,7 +183,7 @@ function step(dt, now) {
     if (fly.t >= 1) fly = null;
     vel.fill(0);
   } else {
-    const a = (keys.shift ? 120 : 44) * dt,
+    const a = (keys.shift ? 120 : 44) * dt * (SCENE.pace?.(c) ?? 1),
       K = k => (keys[k] ? 1 : 0);
     const r = K('d') - K('a'),
       f = K('w') - K('s'),
@@ -214,7 +216,9 @@ function step(dt, now) {
     shown = t;
   }
   if (tgtY === null) $('dep').value = c.y;
-  return calm || !run ? [0, 0] : [Math.sin(time * 0.31) * 0.12, Math.sin(time * 0.43) * 0.09];
+  return calm || !run
+    ? [0, 0]
+    : [Math.sin(time * 0.31) * 0.12 * (SCENE.sway ?? 1), Math.sin(time * 0.43) * 0.09 * (SCENE.sway ?? 1)];
 }
 const least = LITE ? 0.5 : 0.65; // smallest share of the full resolution
 function frame(now) {
@@ -270,6 +274,10 @@ if (location.hash.startsWith('#test')) {
   window.T = {
     rover,
     car,
+    scope,
+    land,
+    board,
+    panes,
     rides,
     terrain,
     findWay,

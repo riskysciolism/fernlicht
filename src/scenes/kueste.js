@@ -316,6 +316,7 @@ SCENES.kueste = {
   })(),
   clouds: { y: [58, 190], size: 470, density: 0.024, th: 0.672, wind: 1, calm: 2.2, reach: 900 }, // drifting banks: heights, size of a bank, density, how rare
   lampK: 2,
+  eyes: 2.3, // how far they open indoors
   damp: 0.1,
   crust: 0.8,
   rust: 0.16,

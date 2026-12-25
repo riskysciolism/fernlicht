@@ -115,6 +115,8 @@ function draw(sway) {
     folkLight(U);
     U.sCol && gl.uniform3f(U.sCol, 1, 0.62, 0.3);
   };
+  boardStep();
+  takeShot(com);
   gl.bindFramebuffer(gl.FRAMEBUFFER, now0.f);
   gl.viewport(0, 0, tg.w, tg.h);
   gl.clearColor(0, 0, 0, 1);
@@ -133,6 +135,7 @@ function draw(sway) {
   drawRover(PP.u);
   drawFolk(PP.u);
   folkLight(PP.u);
+  drawScope(PP.u);
   drawSolids(e);
   landDraw && landDraw(com, old, Mp, 'bush');
   gl.useProgram(PP.p);
@@ -145,6 +148,8 @@ function draw(sway) {
     gl.drawArraysInstanced(gl.TRIANGLES, 0, s.n, s.m - s.m0);
   }
   landDraw && landDraw(com, old, Mp, 'ground');
+  drawBoard(com);
+  drawLand(com);
   // the sky comes last and at the very back: only pixels nothing else has covered are worked out
   gl.depthFunc(gl.LEQUAL);
   gl.depthRange(1, 1);
@@ -214,6 +219,7 @@ function draw(sway) {
       gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, trail.n);
     }
   }
+  drawTown(com, tg.h / ty / 2);
   if (SCENE.steam) {
     gl.useProgram(PV.p);
     com(PV.u);
@@ -280,14 +286,15 @@ function draw(sway) {
   });
   tg.Mp = M;
   let shown = hNew;
-  if (wetness() > 0.02) {
+  if (wetness() > 0.02 || panes) {
     shown = tg.mix;
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, hNew.f);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, shown.f);
     gl.blitFramebuffer(0, 0, tg.w, tg.h, 0, 0, tg.w, tg.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, shown.f);
     gl.viewport(0, 0, tg.w, tg.h);
-    drawPrecip(com, M, ty, hNew.t, now0.z);
+    if (wetness() > 0.02) drawPrecip(com, M, ty, hNew.t, now0.z);
+    drawPanes(com, M, ty, hNew.t, now0.z);
   }
   let src = shown;
   tg.dn.forEach((d, i) => {

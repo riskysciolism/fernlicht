@@ -153,8 +153,9 @@ cv.onpointerup = cv.onpointercancel = e => {
   }
 };
 const push = (r, u, f) => {
-  for (let i = 0; i < 3; i++) vel[i] += (B.r[i] * r + B.f[i] * f) * 1;
-  vel[1] += u;
+  const k = SCENE.pace?.(S.cam) ?? 1;
+  for (let i = 0; i < 3; i++) vel[i] += (B.r[i] * r + B.f[i] * f) * k;
+  vel[1] += u * k;
   fly = null;
 };
 cv.addEventListener(

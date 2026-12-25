@@ -59,6 +59,7 @@ float sunSoft(vec3 p) {
   }
   return s / float(cn);
 }
+${SCENE.room ? ROOM_LIGHT : ''}
 float gr(float v, float m) {
   return abs(v / m - floor(v / m + .5)) * m;
 }
@@ -171,6 +172,7 @@ void main() {
     return;
   }
 #define pow2(x) ((x) * (x))
+${ROOM}
   // people: cloth, hard shell and visor
   if (car > 2.5) {
     bool cloth = m == 15;

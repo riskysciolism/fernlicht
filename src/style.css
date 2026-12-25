@@ -480,6 +480,9 @@ body:has(#menu:not([hidden])) canvas {
 .p-kueste {
   background-image: url(scenes/kueste/poster.jpg) !important;
 }
+.p-outpost {
+  background-image: url(scenes/outpost/poster.jpg) !important;
+}
 #hud {
   opacity: 1 !important;
   position: fixed;

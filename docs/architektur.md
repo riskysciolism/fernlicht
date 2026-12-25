@@ -94,6 +94,17 @@ Die Ketten drucken additiv in `trackMap`, dieselbe Textur, aus der `ground.frag.
 
 Steht der Betrachter im Weg, hält das Fahrzeug und fährt nach einer halben Minute zurück.
 
+### Mountain Outpost: Innenraum, Gelände, Teleskop
+
+- **Licht:** Das Raster umfasst nur die Station (`volume.open`). Alles außerhalb liest eine Ecke unter freiem Himmel, siehe `mapToVolume` in `shaders.js`. Deshalb dauert das Backen nur Sekunden.
+- **Gelände** (`engine/land.js`, `land.*.glsl`): `land.mesas` sind Tafelberge mit Umriss und echter Wand, `crest` und `hills` formen die Berge ringsum, `pines` und `town` verteilen Bäume und Lichter.
+- **Einrichtung:** Materialien 17 bis 26 (lackierter Stahl, Nussbaum, Leder, Teppich, Papier, Kunststoff, Fels, Blatt, Estrich, Stoff) stehen in `room.glsl`. Sie kommen nur in den Shader, wenn die Szene `room` setzt.
+- **Bildschirme** (`engine/displays.js`, `picture.*.glsl`): jede Anzeige ist eine kleine Zeichenfläche, die reihum neu gemalt und in einen gemeinsamen Atlas kopiert wird. `takeShot()` nimmt die Kamerabilder auf, alle zweieinhalb Sekunden eines, auf Handys nur beim Start.
+- **Scheiben** (`engine/panes.js`, `pane.*.glsl`): `paneStep()` rechnet aus Wind und Neigung, wie viel Regen jede Scheibe abbekommt. Tropfen sind Linsen vor dem fertigen Bild.
+- **Teleskop** (`engine/dish.js`): `SKYLIST` nennt Quellen mit Rektaszension und Deklination, `starPos()` rechnet Höhe und Richtung für Ort und Zeit der Szene.
+
+`scene.json` hat dafür drei weitere Felder: `w` (Scheiben), `d` (Anzeigen und Papiere) und `dish` (die zwei beweglichen Teile).
+
 ## Felder einer Szene
 
 Die Beschreibung steht in `src/scenes/<id>.js`.
@@ -112,6 +123,8 @@ Die Beschreibung steht in `src/scenes/<id>.js`.
 | `rover` | Fahrzeug: Maßstab, Achsabstand, Spurweite, Ziele, Pausen (optional) |
 | `crew` | Personen: Türen, Orte, Aussehen, Dienste und Tagesabläufe (optional, braucht `rover`) |
 | `upright` | hält Senkrechte beim Hochsehen senkrecht (optional) |
+| `room`, `eyes`, `pace`, `sway` | eingerichteter Innenraum, Öffnung der Augen drinnen, Gehtempo, Wiegen der Kamera (optional) |
+| `land`, `dish`, `gale`, `hearth` | Bergland, Teleskop, Wind statt Wasser im Klang, Ort der Feuerstelle (optional) |
 
 Dazu kommen fünf Funktionen in `src/scenes/<id>.glsl`: `indoor` (Innenraum), `dryRoom` (bleibt trocken), `sprayAt` (Gischt), `special` (eigene Oberflächen) und `den` (Nebeldichte).
 

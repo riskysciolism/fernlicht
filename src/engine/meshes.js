@@ -7,6 +7,7 @@ const meshes = (() => {
   // writes one part; m places it for good, without m it stays in its own coordinates and the shader moves it
   const write = (V, o, k, m) => {
     const d = parts[k],
+      big = m ? Math.hypot(m[0], m[1], m[2]) : 1, // placed larger than stored
       q = [0, 0, 0],
       n = [0, 0, 0],
       lo = [1e9, 1e9, 1e9],
@@ -51,7 +52,7 @@ const meshes = (() => {
           V[o + x] = w;
           lo[x] = Math.min(lo[x], w);
           hi[x] = Math.max(hi[x], w);
-          V[o + 4 + x] = m ? n[0] * m[x] + n[1] * m[3 + x] + n[2] * m[6 + x] : n[x];
+          V[o + 4 + x] = m ? (n[0] * m[x] + n[1] * m[3 + x] + n[2] * m[6 + x]) / big : n[x];
         }
         V[o + 3] = mat;
         V[o + 7] = glass ? q[0] : su;
@@ -87,8 +88,9 @@ const meshes = (() => {
     return { a, list: out };
   };
   const still = place(src.at);
+  still.place = place;
   // the vehicle that drives: its body and one track unit, drawn four times
-  if (src.car) {
+  if (src.car?.[0] >= 0) {
     still.car = place(src.car.map(k => [k]));
     still.belt = new Float32Array(36 * 4);
     src.belt.forEach((q, i) => still.belt.set(q, i * 4));

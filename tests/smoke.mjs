@@ -1,7 +1,7 @@
 // Opens the built page in Chromium with faked weather and flight services and looks for errors.
 //
 //   npm install && npx playwright install chromium     once
-//   npm test                                           both scenes, scene change, single file
+//   npm test                                           all scenes, scene change, single file
 //   npm test -- kueste 2026-12-24T16:30Z 0 Diensttür   one picture: scene, time, weather code, view
 //
 // Pictures land in tests/out/. CHROME=/path/to/chrome uses an installed browser.
@@ -120,7 +120,7 @@ try {
     const page = await open(`${SITE}#test&szene=${scene}`);
     await picture(page, scene, { time: time ?? new Date().toISOString(), weather, view });
   } else {
-    for (const id of ['schacht', 'kueste']) {
+    for (const id of ['schacht', 'kueste', 'outpost']) {
       const page = await open(`${SITE}#test&szene=${id}`);
       await picture(page, `${id}-tag`, { time: '2026-12-24T11:00Z', weather: '0' });
       await picture(page, `${id}-nacht`, { time: '2026-12-24T21:00Z', weather: '63' });
@@ -128,7 +128,7 @@ try {
     }
 
     // phones get the light version by themselves
-    for (const id of ['schacht', 'kueste']) {
+    for (const id of ['schacht', 'kueste', 'outpost']) {
       const phone = await open(`${SITE}#test&szene=${id}`, PHONE);
       if (!(await phone.evaluate(() => window.T.LITE))) errors.push(`${id}: no light version on a phone`);
       await picture(phone, `${id}-handy`, { time: '2026-12-24T11:00Z', weather: '0' });
@@ -250,6 +250,50 @@ try {
     });
     expect(`failed request not repeated (${asked})`, asked === 2);
     await sky.close();
+
+    // the outpost: nobody leaves through a pane, rain wets the side it comes from, the telescope finds its source
+    const post = await open(`${SITE}#test&szene=outpost`);
+    const room = await post.evaluate(() => {
+      const { T } = window,
+        set = (id, value) => (document.getElementById(id).value = value);
+      let out = 0;
+      for (let i = 0; i < 24; i++) {
+        T.S.cam = { x: 0, y: 1.6, z: i % 2 ? -4 : -0.5, yaw: i * 0.52, pitch: 0 };
+        T.SCENE.was = null;
+        T.setB();
+        for (const key of ['keydown', 'keyup']) {
+          dispatchEvent(new KeyboardEvent(key, { key: 'w' }));
+          for (let k = 0; k < 160; k++) T.step(0.05, k * 50);
+        }
+        if (!T.SCENE.inside(T.S.cam)) out++;
+      }
+      T.S.cam = { ...Object.values(T.VIEWS)[0] };
+      document.getElementById('wlive').checked = false;
+      set('wspd', 40);
+      set('wx', '63');
+      const wet = [90, 270].map(from => {
+        set('wdir', from);
+        for (let i = 0; i < 2500; i++) T.step(0.05, i * 50);
+        return T.panes.list.map(p => p.wet);
+      });
+      const s = T.scope,
+        far = s.off;
+      set('wx', '0');
+      for (let i = 0; i < 6000; i++) T.step(0.05, i * 50);
+      return {
+        out,
+        lee: Math.max(...wet[0].map((v, i) => Math.abs(v - wet[1][i]))),
+        far,
+        k: s.k,
+        el: s.el,
+        dry: Math.max(...T.panes.list.map(p => p.wet)),
+      };
+    });
+    expect(
+      `outpost ${JSON.stringify(room)}`,
+      room.out === 0 && room.lee > 0.15 && room.dry < 0.02 && room.k >= 0 && room.far < 0.5 && room.el > 15,
+    );
+    await post.context().close();
 
     // the errand vehicle leaves tracks that survive a reload and can be wiped
     const ride = await open(`${SITE}#test&szene=kueste`);

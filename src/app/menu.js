@@ -1,7 +1,8 @@
 // ---------- changing the scene: fade out, tear the old one down, build the new one on a fresh canvas ----------
 function dress() {
   document.title = SCENE.name;
-  $('lflow').textContent = SCENE.ui.flow;
+  $('lflow').textContent = SCENE.ui.flow ?? '';
+  $('lflow').parentElement.hidden = !SCENE.ui.flow;
   $('ldep').textContent = SCENE.ui.depth;
   $('dep').setAttribute('aria-label', SCENE.ui.depth);
   cv.setAttribute('aria-label', SCENE.ui.aria);

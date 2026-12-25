@@ -1,5 +1,8 @@
 // Writes the geometry of one scene as scene.json: "p" primitives, "s" turned solids, "g" height map (if the scene has open ground).
 #include SCENE_FILE
+#ifndef PRIM_STEP
+#define PRIM_STEP 100
+#endif
 int main(int argc, char** argv) {
   if (argc < 2) {
     fprintf(stderr, "usage: export <scene.json>\n");
@@ -16,7 +19,7 @@ int main(int argc, char** argv) {
   for (auto& p : S) {
     int m = p.m;
     if (m == GLOW && p.e.y < p.e.x * .2f) m = 7;
-    auto n = [](float v) { return roundf(v * 100) / 100; };
+    auto n = [](float v) { return roundf(v * PRIM_STEP) / PRIM_STEP; };
     auto n3 = [](float v) { return roundf(v * 1000) / 1000; };
     bool e = p.e.x + p.e.z > 0;
     V c = e ? p.e : p.c;
@@ -68,6 +71,35 @@ int main(int argc, char** argv) {
     }
     fprintf(j, ",\n\"g\":{\"x\":%g,\"z\":%g,\"s\":%g,\"w\":%d,\"h\":%d,\"q\":0.0008,\"o\":-16,\"d\":\"%s\"}",
             X0, Z0, ST, W, H, o.c_str());
+  }
+#endif
+#ifdef HAS_ROOM
+  // panes of the windows, pictures (screens, papers, dials), the two moving parts of the telescope
+  {
+    auto q3 = [&](V a) { fprintf(j, "%.4g,%.4g,%.4g", a.x, a.y, a.z); };
+    fprintf(j, ",\n\"w\":[");
+    for (size_t k = 0; k < PANES.size(); k++) {
+      fprintf(j, "%s{\"n\":[", k ? "," : "");
+      q3(PANES[k].n);
+      fprintf(j, "],\"q\":[");
+      for (size_t i = 0; i < PANES[k].q.size(); i++) {
+        if (i) fprintf(j, ",");
+        q3(PANES[k].q[i]);
+      }
+      fprintf(j, "]}");
+    }
+    fprintf(j, "],\n\"d\":[");
+    for (size_t k = 0; k < DISP.size(); k++) {
+      auto& d = DISP[k];
+      fprintf(j, "%s[%d,%d,", k ? "," : "", d.kind, d.cell);
+      q3(d.c);
+      fprintf(j, ",");
+      q3(d.u);
+      fprintf(j, ",");
+      q3(d.v);
+      fprintf(j, "]");
+    }
+    fprintf(j, "],\n\"dish\":[%d,%d]", DISH_AZ, DISH_EL);
   }
 #endif
 #ifdef HAS_MESHES

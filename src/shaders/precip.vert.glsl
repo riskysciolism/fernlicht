@@ -35,6 +35,7 @@ void main() {
   vec3 way = vel * (sn ? .0042 : .017 * (.6 + .4 * cas.w));
   vec4 a = M * vec4(P, 1), b = M * vec4(P + way, 1);
   gl_Position = vec4(2, 2, 2, 1);
+  ${SCENE.room ? 'if (indoor(P) > .5) return;' : ''}
   if (al < .004 || a.w < .25 || b.w < .25) return;
   vec2 A2 = a.xy / a.w * lens.xy, d = b.xy / b.w * lens.xy - A2;
   float l = length(d), size = (sn ? .0058 + .0076 * h2 * h2 : .0021 + .0021 * h2 * h2) * cas.w * lens.z / a.w,

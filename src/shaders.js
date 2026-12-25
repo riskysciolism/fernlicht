@@ -9,9 +9,15 @@ function shaders() {
         `return vec3(${[w[0], w[2], w[1]].map((a, i) => `${a[2]}+asinh((p.${'xzy'[i]}-(${a[0].toFixed(3)}))/${a[1].toFixed(3)})/${a[3]}`)});`)(
         SCENE.volume.warp,
       )
-    : `return (p.xzy-${vec(SCENE.volume.min)})/${vec(SCENE.volume.size)};`;
+    : SCENE.volume.open
+      ? // a volume that covers only a house: everything else stands under the open sky of its upper corner
+        `vec3 q=(p.xzy-${vec(SCENE.volume.min)})/${vec(SCENE.volume.size)};return any(lessThan(q,vec3(0)))||any(greaterThan(q,vec3(1)))?vec3(.008,.008,.985):q;`
+      : `return (p.xzy-${vec(SCENE.volume.min)})/${vec(SCENE.volume.size)};`;
   const COMMON = glsl('shaders/common.glsl');
   const VS_P = glsl('shaders/solid.vert.glsl'); // coplanar boxes carry a rank in r, higher ranks win the depth test
+  // only scenes with a furnished room pay for its materials
+  const ROOM_LIGHT = glsl('shaders/room-light.glsl');
+  const ROOM = SCENE.room ? glsl('shaders/room.glsl') : '';
   const FS_P = glsl('shaders/solid.frag.glsl');
   const VS_W = glsl('shaders/waterfall.vert.glsl');
   const FS_W = glsl('shaders/waterfall.frag.glsl');
@@ -51,6 +57,18 @@ function shaders() {
   const VS_Y = glsl('shaders/stream.vert.glsl');
   const FS_Y = glsl('shaders/stream.frag.glsl');
   const FS_B = glsl('shaders/bush.frag.glsl');
+  // high country: rock, pines, distant lamps
+  const VS_O = glsl('shaders/land.vert.glsl');
+  const FS_O = glsl('shaders/land.frag.glsl');
+  const VS_N = glsl('shaders/pine.vert.glsl');
+  const FS_N = glsl('shaders/pine.frag.glsl');
+  const VS_I = glsl('shaders/town.vert.glsl');
+  const FS_I = glsl('shaders/town.frag.glsl');
+  // furnished rooms: pictures on screens and paper, panes
+  const VS_PIC = glsl('shaders/picture.vert.glsl');
+  const FS_PIC = ROOM_LIGHT + glsl('shaders/picture.frag.glsl');
+  const VS_PANE = glsl('shaders/pane.vert.glsl');
+  const FS_PANE = glsl('shaders/pane.frag.glsl');
 
   return {
     COMMON,
@@ -89,5 +107,15 @@ function shaders() {
     FS_Y,
     VS_M,
     FS_M,
+    VS_O,
+    FS_O,
+    VS_N,
+    FS_N,
+    VS_I,
+    FS_I,
+    VS_PIC,
+    FS_PIC,
+    VS_PANE,
+    FS_PANE,
   };
 }
