@@ -2,7 +2,8 @@
 let floorAt = () => -1e9,
   groundAt = () => -1e9,
   trackMap = null,
-  landDraw = null;
+  landDraw = null,
+  groundUniforms = null;
 if (SCENE.ground) {
   const g = sceneData.g,
     raw = atob(g.d),
@@ -229,28 +230,35 @@ if (SCENE.ground) {
     gl.vertexAttribDivisor(i, 1);
   }
   gl.bindVertexArray(null);
+  groundUniforms = U => {
+    gl.uniform1i(U.HM, 14);
+    gl.uniform4f(U.hmR, g.x, g.z, g.s, g.s);
+    gl.uniform2f(U.hmS, g.w, g.h);
+    U.tide && gl.uniform1f(U.tide, tideNow);
+  };
   landDraw = (com, old, Mp, what) => {
     if (what === 'bush') {
       gl.useProgram(PB.p);
       com(PB.u);
-      gl.uniform2f(PB.u.wind, env.wx, env.wz);
+      {
+        // twigs bend, they do not lie down
+        const k = Math.min(1, 11 / (Math.hypot(wind.x, wind.z) + 0.01));
+        gl.uniform2f(PB.u.wind, wind.x * k, wind.z * k);
+      }
       gl.bindVertexArray(bv);
       gl.drawArraysInstanced(gl.TRIANGLES, 0, 72, nb);
       return;
     }
     gl.useProgram(PG.p);
     com(PG.u);
-    gl.uniform1i(PG.u.HM, 14);
     gl.uniform1i(PG.u.TK, 16);
     if (track) {
       gl.uniform2f(PG.u.tkO, ...track.o);
       gl.uniform2f(PG.u.tkS, ...track.s);
     }
-    gl.uniform4f(PG.u.hmR, g.x, g.z, g.s, g.s);
-    gl.uniform2f(PG.u.hmS, g.w, g.h);
+    groundUniforms(PG.u);
     gl.uniform4f(PG.u.gx, ...X);
     gl.uniform4f(PG.u.gz, ...Z);
-    gl.uniform1f(PG.u.tide, tideNow);
     gl.uniformMatrix4fv(PG.u.Mp, false, Mp);
     gl.uniform1f(PG.u.ssr, tg.Mp ? 1 : 0);
     gl.bindVertexArray(va);

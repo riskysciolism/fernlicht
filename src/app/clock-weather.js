@@ -294,15 +294,17 @@ async function weather() {
   const me = ++turn;
   try {
     const j = await ask(
-      `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&current=temperature_2m,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=auto`,
+      `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&current=temperature_2m,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=ms&timezone=auto`,
     );
     if (me !== turn) return;
     const c = j.current;
     met = { temp: c.temperature_2m, code: c.weather_code, cloud: c.cloud_cover, tz: j.timezone };
-    const a = (c.wind_direction_10m * Math.PI) / 180,
-      v = Math.min(11, c.wind_speed_10m);
-    env.wx = -Math.sin(a) * v;
-    env.wz = -Math.cos(a) * v;
+    if (c.wind_speed_10m != null && c.wind_direction_10m != null)
+      met.wind = {
+        v: c.wind_speed_10m,
+        from: c.wind_direction_10m,
+        gust: c.wind_gusts_10m ?? c.wind_speed_10m * 1.4,
+      };
     note(
       'Wetter von ' +
         new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: met.tz }).format(

@@ -18,6 +18,19 @@ float puff(vec3 p, bool fine) {
   if (fine) n += (texture(CN, q * vec3(8.7, 11., 8.7) - cOff.zxy * cl.z * .9).r - .5) * .24;
   return smoothstep(th, th + .115, n) * e * cl.w;
 }
+// rain and snow further out: slanting sheets, denser and thinner, that travel with the wind
+uniform vec4 pour;  // slope of the fall (x, z), strength, 1 snow
+uniform vec3 pw;  // way of the wind, way of the fall
+float sheets(vec3 p) {
+  float open = smoothstep(2., 9., dec(textureLod(L2, uvw(p), 0.).a));
+  if (open <= 0. || indoor(p) > .5) return 0.;
+  vec2 q = p.xz + pour.xy * p.y - pw.xy;
+  float y = p.y + pw.z, n = textureLod(CN, vec3(q.x / 38., y / 160., q.y / 38.), 0.).r;
+#if !LITE
+  n = n * .68 + .32 * textureLod(CN, vec3(q.x / 11., y / 60., q.y / 11.), 0.).r;
+#endif
+  return pour.z * open * mix(.12 + 2.6 * smoothstep(.40, .66, n), .30 + 1.8 * smoothstep(.38, .68, n), pour.w);
+}
 void main() {
   float z = texture(Z, uv).r;
   float w = NEAR * FAR / (FAR - z * (FAR - NEAR));
@@ -41,6 +54,7 @@ void main() {
     pr = t1;
     vec3 p = eye + d * t;
     float s = den(p, flow, mist) * st * clr;
+    if (pour.z > 1e-5) s += sheets(p) * st * mix(1., clr, .5);
     float e = exp(-s);
     vec3 u = uvw(p);
     vec3 f = fluence(p);

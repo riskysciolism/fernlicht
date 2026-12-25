@@ -1,6 +1,6 @@
 // ---------- settings: every control of the panel is kept in the browser, but only where it differs from its default ----------
 const CONTROLS = [
-  ...['flow', 'tlive', 'tset', 'puffs', 'mist', 'live', 'tod', 'doy', 'wx'],
+  ...['flow', 'tlive', 'tset', 'puffs', 'mist', 'live', 'tod', 'doy', 'wx', 'wlive', 'wspd', 'wdir'],
   ...['air', 'kind', 'rover', 'folk', 'lamp', 'red', 'qual', 'sharp', 'snd', 'vol', 'stop'],
 ];
 const readControl = e => (e.type === 'checkbox' ? e.checked : e.value);
@@ -15,6 +15,7 @@ function saveSettings() {
     // while they follow the clock, these three move by themselves
     if ((id === 'tod' || id === 'doy') && $('live').checked) continue;
     if (id === 'tset' && $('tlive').checked) continue;
+    if ((id === 'wspd' || id === 'wdir') && $('wlive').checked) continue;
     const v = readControl($(id));
     if (v !== DEFAULTS[id]) ui[id] = v;
   }

@@ -28,6 +28,7 @@ let lampE = 1,
 function step(dt, now) {
   const c = S.cam,
     q = 1 - Math.exp(-dt * 3);
+  windStep(dt, val('stop'));
   tideStep(dt);
   cloudStep(dt);
   loreStep(dt);
@@ -276,6 +277,8 @@ if (location.hash.startsWith('#test')) {
     lineOf,
     keepRide,
     trackMap,
+    wind,
+    murk,
     crew,
     send,
     footing,

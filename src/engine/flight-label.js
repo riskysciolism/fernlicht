@@ -52,14 +52,3 @@ function airTag(now) {
   ln.style.width = Math.max(0, Math.hypot(dx, dy) - 10) + 'px';
   ln.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
 }
-
-const veil = (() => {
-  const n = 9000,
-    a = gl.createVertexArray();
-  gl.bindVertexArray(a);
-  buf(Float32Array.from({ length: n * 4 }, Math.random));
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
-  gl.vertexAttribDivisor(0, 1);
-  return { a, n };
-})();

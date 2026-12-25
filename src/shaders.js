@@ -24,8 +24,8 @@ function shaders() {
   const FS_J = glsl('shaders/jet.frag.glsl');
   const VS_E = glsl('shaders/halo.vert.glsl');
   const FS_E = glsl('shaders/halo.frag.glsl');
-  const VS_R = glsl('shaders/rain.vert.glsl');
-  const FS_R = glsl('shaders/rain.frag.glsl');
+  const VS_R = glsl('shaders/precip.vert.glsl');
+  const FS_R = glsl('shaders/precip.frag.glsl');
   const VS_Q = glsl('shaders/quad.vert.glsl');
   const FS_F = glsl('shaders/fog.frag.glsl');
   const FS_K = glsl('shaders/sky.frag.glsl');
@@ -42,6 +42,8 @@ function shaders() {
   const SEA = glsl('shaders/sea-common.glsl');
   const VS_G = SEA + glsl('shaders/ground.vert.glsl');
   const FS_G = SEA + glsl('shaders/ground.frag.glsl');
+  const VS_H = SEA + glsl('shaders/splash.vert.glsl');
+  const FS_H = glsl('shaders/splash.frag.glsl');
   // low bushes on the dune, bent by the wind
   const VS_B = glsl('shaders/bush.vert.glsl');
   const VS_M = glsl('shaders/print.vert.glsl');
@@ -52,6 +54,8 @@ function shaders() {
 
   return {
     COMMON,
+    VS_H,
+    FS_H,
     VS_P,
     FS_P,
     VS_W,

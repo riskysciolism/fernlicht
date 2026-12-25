@@ -88,11 +88,22 @@
               <option value="0">Klar</option>
               <option value="3">Bewölkt</option>
               <option value="45">Nebel</option>
+              <option value="53">Niesel</option>
               <option value="63">Regen</option>
+              <option value="65">Starker Regen</option>
               <option value="95">Gewitter</option>
               <option value="73">Schnee</option>
+              <option value="75">Starker Schneefall</option>
             </select></label
           >
+          <label>Wind wie draußen<input id="wlive" type="checkbox" checked /></label>
+          <div data-if="wlive:off">
+            <label class="r">Stärke<input id="wspd" type="range" min="0" max="90" value="11" /></label>
+            <label class="r"
+              >Richtung<input id="wdir" type="range" min="0" max="355" step="5" value="250"
+            /></label>
+          </div>
+          <p id="windT" class="small" hidden></p>
           <div class="line">
             <span>Ort</span><b id="pname"></b
             ><button id="pedit" class="link" type="button" aria-expanded="false" aria-controls="pform">

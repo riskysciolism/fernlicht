@@ -40,7 +40,8 @@ const WEATHER = {
     weather_code: 2,
     cloud_cover: 40,
     wind_speed_10m: 6,
-    wind_direction_10m: 250,
+    wind_direction_10m: 270,
+    wind_gusts_10m: 11,
   },
 };
 const PLACE = { results: [{ name: 'Berlin', latitude: 52.52, longitude: 13.41, timezone: 'Europe/Berlin' }] };
@@ -174,6 +175,28 @@ try {
     const shown = await menu.evaluate(() => document.getElementById('todv').textContent);
     const later = await clock();
     expect('time of day', shown === '3:05' && later !== '03:05' && later.slice(0, 2) === real.slice(0, 2));
+    // wind from the west blows towards where the sun rises; by hand it follows the sliders
+    const blown = await menu.evaluate(() => {
+      const { T } = window,
+        run = () => {
+          for (let i = 0; i < 400; i++) T.step(0.05, i * 50);
+          return (Math.atan2(T.env.wx, T.env.wz) * 180) / Math.PI;
+        },
+        off = (a, b) => Math.abs(((a - b + 540) % 360) - 180);
+      const real = off(run(), T.SC.south - 90),
+        text = document.getElementById('windT').textContent;
+      document.getElementById('wlive').checked = false;
+      document.getElementById('wdir').value = 180;
+      document.getElementById('wspd').value = 72;
+      return { real, text, set: off(run(), T.SC.south + 180), v: Math.hypot(T.env.wx, T.env.wz) };
+    });
+    expect(
+      `wind ${JSON.stringify(blown)}`,
+      blown.real < 2 &&
+        blown.set < 2 &&
+        Math.abs(blown.v - 20) < 0.5 &&
+        blown.text === '22 km/h aus Westen, Böen 40',
+    );
     expect('hidden volume', await menu.evaluate(() => document.getElementById('vol').parentElement.hidden));
     await press('#reset');
     await press('#resetOwn');

@@ -25,7 +25,7 @@ async function main() { engine/* }  einmal je Szene
 2. Geometrie, Boden, Meer, Schiffe, dann der Himmel nur dort, wo noch frei ist, danach Wasser, Funken, Lichthöfe und Dampf in ein HDR-Ziel mit Tiefe
 3. Umgebungsverdeckung, Nebel und Wolken in halber Auflösung, dann tiefenbewusst zusammengesetzt
 4. zeitliche Kantenglättung (TAA)
-5. Regen und Schnee, bewusst nach der Glättung, damit sie scharf bleiben
+5. Regen und Schnee (`engine/precip.js`), bewusst nach der Glättung, damit sie scharf bleiben
 6. Überstrahlen, Belichtung und Tonwerte
 
 Spiegelungen auf nassen Flächen folgen dem Strahl durch das vorige Bild. Bleibt die Bildrate zu niedrig, senkt `loop.js` die Auflösung.
@@ -59,6 +59,16 @@ Das Raster ist im Schacht gleichmäßig (`volume.min`, `volume.size`), an der K�
 Erzeugt wird das aus `tools/geometry/<id>.cpp`. Der Baukasten steht in `kit.hpp`: `box`, `cap`, `cyl`, `ob` (gedrehter Quader), `turn` (glatter Körper), `lamp` (gehört zum zuletzt gebauten Leuchtkörper). Einheit ist Meter, y zeigt nach oben. Übersetzt wird absichtlich ohne `-ffast-math`, damit dieselbe Quelle überall dieselbe Szene ergibt.
 
 Für Körper mit schrägen Flächen gibt es `mesh.hpp`: `hull` bildet die Hülle um eine Handvoll Punkte und bricht die Kanten, `plate` stellt ein Vieleck heraus, `lathe` dreht ein Profil, `tube` legt ein Rohr. Die Raupe in `kueste_crawler.hpp` ist ganz daraus gebaut. Solche Körper kennt das Licht nicht, deshalb stehen für sie unsichtbare Quader in `S` (`ghostBox`). Leuchten bleiben gewöhnliche Grundkörper, damit man sie anklicken kann.
+
+### Wind, Regen und Schnee
+
+`app/wind.js` hält den Wind: `wind.x`/`wind.z` mit Böen, `wind.sx`/`wind.sz` als bisher zurückgelegter Weg der Luft, `env.wx`/`env.wz` als Mittel. Stärke, Richtung und Böen kommen von Open-Meteo oder von den Reglern. Die Himmelsrichtung wird über `SOUTH` in die Szene gedreht, genau wie die Sonne. Alles, was treibt, fragt hier: Wolken, Regen, Schnee, Dampf, Büsche.
+
+Der Niederschlag hat drei Teile:
+
+- **Tropfen und Flocken** (`precip.*.glsl`) liegen in drei ineinander steckenden Würfeln um die Kamera, jeder etwa dreimal so groß wie der vorige (`SHELLS`). Sie sind an der Welt verankert, nicht am Bild. Was dünner als ein Pixel wäre, wird schwächer statt breiter, was zu nah ist, wird unscharf. Licht wird je Tropfen im Vertex-Shader gerechnet, auch das von Lampen, Scheinwerfern und Taschenlampen. Tropfen zeigen das Bild hinter sich gebrochen, deshalb brauchen sie das fertige Bild als Textur.
+- **Schleier** in der Ferne rechnet `sheets()` in `fog.frag.glsl` als schräge Bahnen im Dunst. `murk()` legt fest, wie stark die Sicht abnimmt, `sky.veil` einer Szene verstärkt oder dämpft das.
+- **Aufschläge** (`splash.*.glsl`) gibt es nur, wo eine Szene `ground` hat.
 
 ### Fahrzeug und Spuren
 
@@ -116,4 +126,4 @@ Dazu kommen fünf Funktionen in `src/scenes/<id>.glsl`: `indoor` (Innenraum), `d
 
 ## Testen
 
-`#test` an der Adresse hält die Zeichenschleife an und legt die inneren Funktionen auf `window.T`. Damit lassen sich Zeit, Wetter und Kamera setzen und einzelne Bilder rechnen, siehe `tests/smoke.mjs`. Die Wettercodes sind die des Auswahlfelds: `live`, `0`, `3`, `45`, `63`, `95`, `73`.
+`#test` an der Adresse hält die Zeichenschleife an und legt die inneren Funktionen auf `window.T`. Damit lassen sich Zeit, Wetter und Kamera setzen und einzelne Bilder rechnen, siehe `tests/smoke.mjs`. Die Wettercodes sind die des Auswahlfelds: `live`, `0`, `3`, `45`, `53`, `63`, `65`, `95`, `73`, `75`.

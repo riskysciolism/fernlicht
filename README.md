@@ -1,6 +1,6 @@
 # Szenen
 
-Interaktive 3D-Szenen im Browser, gemacht, um sie beim Arbeiten im Hintergrund laufen zu lassen. Uhrzeit, Sonnenstand, Wetter, Gezeiten und Flugverkehr richten sich nach deinem Standort. Alles läuft in reinem WebGL 2, ohne Bibliotheken.
+Interaktive 3D-Szenen im Browser, gemacht, um sie beim Arbeiten im Hintergrund laufen zu lassen. Uhrzeit, Sonnenstand, Wetter, Wind, Gezeiten und Flugverkehr richten sich nach deinem Standort. Alles läuft in reinem WebGL 2, ohne Bibliotheken.
 
 | Kaskade im Schacht | Türme an der Küste |
 | --- | --- |
@@ -82,7 +82,7 @@ Die Seite hat keinen eigenen Server. Diese Anfragen gehen direkt vom Browser der
 
 | Dienst | Wofür | Was übertragen wird |
 | --- | --- | --- |
-| [Open-Meteo](https://open-meteo.com/) | Wetter, Ortssuche | Koordinaten auf zwei Nachkommastellen, Suchbegriff |
+| [Open-Meteo](https://open-meteo.com/) | Wetter, Wind, Ortssuche | Koordinaten auf zwei Nachkommastellen, Suchbegriff |
 | [airplanes.live](https://airplanes.live/), ersatzweise [adsb.lol](https://adsb.lol/), adsb.one und [adsb.fi](https://adsb.fi/) | Flugzeuge in der Nähe | Koordinaten |
 | [adsbdb](https://www.adsbdb.com/) | Strecke eines Fluges | Flugnummer |
 | Google Fonts | Schrift Barlow Semi Condensed | nur der Abruf selbst |

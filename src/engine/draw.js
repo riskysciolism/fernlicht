@@ -106,6 +106,7 @@ function draw(sway) {
     U.nite && gl.uniform1f(U.nite, ramp(-3, -13, env.alt));
     U.Ms && gl.uniformMatrix4fv(U.Ms, false, Ms);
     U.uW && gl.uniform4f(U.uW, env.cloud, env.rain, env.snow, env.warm);
+    U.wnd && gl.uniform2f(U.wnd, wind.x, wind.z);
     U.M && gl.uniformMatrix4fv(U.M, false, MJ);
     U.fr && gl.uniform1f(U.fr, frame);
     U.flow && gl.uniform1f(U.flow, cur.flow);
@@ -235,6 +236,7 @@ function draw(sway) {
     });
   quad(PF, tg.fog, U => {
     com(U);
+    curtains(U);
     gl.uniform3fv(U.rt, r);
     gl.uniform3fv(U.up, u);
     gl.uniform3fv(U.fw, fr);
@@ -278,35 +280,14 @@ function draw(sway) {
   });
   tg.Mp = M;
   let shown = hNew;
-  if (env.rain > 0.02 || env.snow > 0.02) {
+  if (wetness() > 0.02) {
     shown = tg.mix;
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, hNew.f);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, shown.f);
     gl.blitFramebuffer(0, 0, tg.w, tg.h, 0, 0, tg.w, tg.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, shown.f);
     gl.viewport(0, 0, tg.w, tg.h);
-    bind(4, null);
-    const sn = env.snow > env.rain;
-    gl.useProgram(PR.p);
-    com(PR.u);
-    gl.uniformMatrix4fv(PR.u.M, false, M);
-    bind(13, now0.z);
-    gl.uniform1i(PR.u.Z, 13);
-    gl.uniform2f(PR.u.wind, env.wx, env.wz);
-    gl.uniform2f(PR.u.vp, tg.w / 2, tg.h / 2);
-    gl.uniform1f(PR.u.px, tg.h / ty / 2);
-    gl.uniform1f(PR.u.pt, sn ? 1 : 0);
-    gl.bindVertexArray(veil.a);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    gl.drawArraysInstanced(
-      gl.TRIANGLES,
-      0,
-      6,
-      (veil.n * (LITE ? 0.5 : 1) * Math.min(1, 0.25 + 0.75 * (sn ? env.snow : env.rain))) | 0,
-    );
-    gl.disable(gl.BLEND);
-    gl.bindVertexArray(nil);
+    drawPrecip(com, M, ty, hNew.t, now0.z);
   }
   let src = shown;
   tg.dn.forEach((d, i) => {
