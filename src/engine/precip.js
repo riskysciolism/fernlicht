@@ -36,7 +36,8 @@ function curtains(U) {
     vy = sn ? 1.6 : 9.5,
     cap = v => Math.max(-2.2, Math.min(2.2, v / vy));
   gl.uniform4f(U.pour, cap(env.wx), cap(env.wz), murk(), sn ? 1 : 0);
-  gl.uniform3f(U.pw, around(wind.sx * 0.6, 418), around(wind.sz * 0.6, 418), around(vy * time, 4800));
+  // 27170 m: both patterns, turned as they are, fit in without a jump
+  gl.uniform3f(U.pw, around(wind.sx * 0.6, 27170), around(wind.sz * 0.6, 27170), around(vy * time, 4800));
 }
 function drawPrecip(com, M, ty, from, depth) {
   const sn = env.snow > env.rain,

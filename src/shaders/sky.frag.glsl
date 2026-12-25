@@ -32,6 +32,9 @@ void main() {
   float c = texture(N, d.xz / (abs(d.y) + .25) * .10 + T * .0012).r;
   float c2 = texture(N, d.xz / (abs(d.y) + .25) * .23 - T * .002).g,
         cov = smoothstep(.78 - .62 * uW.x, 1.02 - .55 * uW.x, c * .62 + c2 * .38 + .12 * uW.x);
+  // where it rains or snows there is no gap in the clouds, and no star
+  float shut = smoothstep(.02, .30, max(uW.y, uW.z));
+  cov = mix(cov, 1., shut);
   vec3 tint = FL / vec3(.47, .76, .84);
   float hz = pow(1. - max(0., d.y), 4.);
   vec3 blue = mix(vec3(.085, .205, .42), vec3(.36, .56, .68), hz * .85 + .10),
@@ -48,7 +51,7 @@ void main() {
   col += sunC * (.028 * pow(mu, 8.) + .09 * pow(mu, 90.)) * (1. - .6 * cov) +
          sunC * mix(3., 7., moon) * smoothstep(mix(.99985, .99968, moon), mix(.99993, .99978, moon), mu) *
              (1. - cov);
-  ni *= 1. - .96 * cov;
+  ni *= (1. - .96 * cov) * (1. - shut);
   if (ni > .002) {
     float bq = dot(d, normalize(vec3(.62, .35, -.70))) * 3.2;  // no pow(): undefined for negative numbers
     float band =

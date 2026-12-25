@@ -21,15 +21,17 @@ float puff(vec3 p, bool fine) {
 // rain and snow further out: slanting sheets, denser and thinner, that travel with the wind
 uniform vec4 pour;  // slope of the fall (x, z), strength, 1 snow
 uniform vec3 pw;  // way of the wind, way of the fall
-float sheets(vec3 p) {
+// Two patterns, turned against each other and bent with height: a single one repeats in straight rows,
+// and looking up one would see right along the lanes between them. The value even does away with the pattern.
+float sheets(vec3 p, float even) {
   float open = smoothstep(2., 9., dec(textureLod(L2, uvw(p), 0.).a));
   if (open <= 0. || indoor(p) > .5) return 0.;
-  vec2 q = p.xz + pour.xy * p.y - pw.xy;
-  float y = p.y + pw.z, n = textureLod(CN, vec3(q.x / 38., y / 160., q.y / 38.), 0.).r;
+  vec2 q = p.xz + pour.xy * p.y - pw.xy + 7. * vec2(sin(p.y * .043 + p.z * .021), cos(p.y * .036 + p.x * .017));
+  float y = p.y + pw.z, n = textureLod(CN, vec3(mat2(.6, .8, -.8, .6) * q / 38., y / 160.).xzy, 0.).r;
 #if !LITE
-  n = n * .68 + .32 * textureLod(CN, vec3(q.x / 11., y / 60., q.y / 11.), 0.).r;
+  n = n * .64 + .36 * textureLod(CN, vec3(mat2(5., -12., 12., 5.) / 13. * q / 11., y / 60.).xzy, 0.).r;
 #endif
-  return pour.z * open * mix(.12 + 2.6 * smoothstep(.40, .66, n), .30 + 1.8 * smoothstep(.38, .68, n), pour.w);
+  return pour.z * open * mix(mix(.12 + 2.6 * smoothstep(.40, .66, n), .30 + 1.8 * smoothstep(.38, .68, n), pour.w), 1.3, even);
 }
 void main() {
   float z = texture(Z, uv).r;
@@ -46,6 +48,8 @@ void main() {
   vec3 c = vec3(0);
   const int K = LITE == 1 ? 9 : 15;
   float pr = 0.;
+  // along the way of the fall every curtain is seen end on and they blend into one
+  float even = smoothstep(.35, .85, abs(dot(d, normalize(vec3(pour.x, -1, pour.y)))));
   for (int i = 0; i < K; i++) {
     float a = (float(i) + j) / float(K);
     float t = far * a * sqrt(a);
@@ -54,7 +58,7 @@ void main() {
     pr = t1;
     vec3 p = eye + d * t;
     float s = den(p, flow, mist) * st * clr;
-    if (pour.z > 1e-5) s += sheets(p) * st * mix(1., clr, .5);
+    if (pour.z > 1e-5) s += sheets(p, even) * st * mix(1., clr, .5);
     float e = exp(-s);
     vec3 u = uvw(p);
     vec3 f = fluence(p);
