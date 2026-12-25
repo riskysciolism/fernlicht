@@ -49,6 +49,8 @@ tools/scene.sh kueste --light # zusätzlich das Licht neu backen (dauert 10 bis 
 - **Personen brauchen kein neues Licht.** Figuren, Türen und Leitern sind Teile in `m`, sie ändern weder `p` noch Lampen. Sobald ein Grundkörper dazukommt, gilt wieder `--light`.
 - **Das Gelände des Outposts entsteht im Browser.** Felswände, Berge, Bäume und Stadtlichter rechnet `engine/land.js` beim Start aus `SCENE.land`, gespeichert ist davon nichts. Der Zufall dort ist fest, ein Aufruf mehr verschiebt alles danach.
 - **Das Pult folgt der Vorlage.** In `outpost_room.hpp` setzen `P1.at(u, v)` und `desk(u, v)` Dinge über ihre Bildpunkte im Referenzbild (1796 × 1010). Die erste Ansicht in `src/scenes/outpost.js` gehört dazu und darf sich nicht einzeln ändern. Die beiden Fensterebenen stehen dreimal: C++, `inside`/`bounds` und `indoor` in `outpost.glsl`.
+- **Nichts steckt ineinander.** Gegenstände auf dem Pult setzt `slab4()` über vier Bildpunkte, `reg()` meldet ihren Platz an. `clash()` nennt beim Lauf von `tools/scene.sh outpost` jede Überschneidung, die Ausgabe muss leer bleiben.
+- **`wip`** in der Beschreibung einer Szene setzt ein Abzeichen in die Auswahl. Ist die Szene fertig, kommt die Zeile raus.
 - **Bildschirme brauchen eine Quelle.** Echte Werte zeigen, wo die Seite welche hat. Neue Bilder bekommen eine Nummer in `SIZE` und eine Zeichenfunktion in `ink` (`engine/displays.js`).
 - **Es soll ruhig bleiben.** Neue Abläufe über `limit()` und lange Pausen laufen lassen, nicht mehr Personen gleichzeitig zeigen.
 - **Zufallsfolgen in C++ sind fest.** Ein zusätzlicher Aufruf von `r()` mitten in einer Funktion verschiebt alles, was danach kommt. Neues gehört ans Ende oder bekommt einen eigenen `R r{…}`.

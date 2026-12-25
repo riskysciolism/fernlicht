@@ -5,6 +5,8 @@
 #define SKYF ${SCENE.sky.k.toFixed(3)}
 #define OPENF ${SCENE.sky.open.toFixed(2)}
 #define CRUST ${SCENE.crust.toFixed(2)}
+#define BANKS ${SCENE.clouds?.banks ? 1 : 0}
+#define RIM ${(SCENE.sky.rim ?? 0).toFixed(2)}
 precision highp float;
 // phones read textures at half precision unless told otherwise; depth then rounds to 1 and the sky divides by zero
 precision highp sampler2D;

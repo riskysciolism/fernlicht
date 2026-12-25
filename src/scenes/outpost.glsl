@@ -13,9 +13,9 @@ void special(vec3 P, vec3 Nn, float flow, inout vec3 al, inout float wet) {
 }
 float den(vec3 p, float flow, float mist) {
   if (indoor(p) > .5) return 0.;
-  float n = texture(N, p.xz * .0011 + vec2(T * .0011, p.y * .0012)).r * .62 +
-            texture(N, vec2(p.x * .0040 - T * .0026, p.y * .0052 + p.z * .0021)).g * .38;
-  // thin air at the height of the cabin, thick milk down in the valleys
-  float d = .00062 + .0021 * smoothstep(-30., -150., p.y) + .00050 * smoothstep(300., 1500., length(p.xz));
-  return d * (.45 + 1.1 * n) * mist * mix(1., .10, smoothstep(60., 420., p.y));
+  float n = texture(N, p.xz * .00071 + vec2(T * .0008, p.y * .0008)).r * .62 +
+            texture(N, vec2(p.x * .0023 - T * .0016, p.y * .0031 + p.z * .0013)).g * .38;
+  // thin air at the height of the cabin, milk down in the valleys, a veil before each range of mountains
+  float d = .00042 + .00100 * smoothstep(-60., -270., p.y) + .00028 * smoothstep(600., 2600., length(p.xz));
+  return d * (.45 + 1.1 * n) * mist * mix(1., .12, smoothstep(90., 620., p.y));
 }

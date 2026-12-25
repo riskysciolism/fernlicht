@@ -9,7 +9,7 @@ vec3 roomLight(vec3 P, vec3 g, vec3 n, vec3 V, float sh, float gloss, float met,
   vec4 a = texture(L1, u), b = texture(L2, u);
   vec3 fd = texture(L3, u).rgb * 2. - 1., ld = b.rgb * 2. - 1.;
   float l1 = length(ld) + 1e-4, f1 = length(fd) + 1e-4;
-  vec3 lc = lampCol(dec(a.rgb), P), fc = FL * dec(b.a) * SKYF * uLight.y * mix(1., .58, ins), sc = sunC * sv;
+  vec3 lc = lampCol(dec(a.rgb), P), fc = FL * dec(b.a) * SKYF * uLight.y * mix(1., mix(.62, 1.45, smoothstep(.15, .85, g.y)), ins), sc = sunC * sv;
 #define RL(c, d, l) (c) * ((1. - l) * .40 + max(0., dot(n, d)) + .12 * l)
   vec3 E = RL(lc, ld, l1) + RL(fc, fd, f1) + sc * max(0., dot(n, sunD));
   float fre = .04 + .96 * pow(1. - max(0., dot(n, V)), 5.), nk = (sh + 8.) * .04;

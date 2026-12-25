@@ -45,6 +45,8 @@ void main() {
                   (1. + clamp((c - c3) * 2.6, -.35, .5) * (1. - .6 * uW.x)) +
               sunC * .0045 * clamp(.5 + (c - c3) * 4., 0., 1.);
   vec3 col = mix(blue, puff, cov * (.35 + .65 * smoothstep(.02, .16, d.y))) * tint * 1.55 * day;
+  // far country: the sky glows above the horizon, most of all towards the sun
+  col *= 1. + RIM * exp(-abs(d.y) * 5.) * (.72 + .28 * dot(normalize(d.xz + 1e-5), normalize(sunD.xz + 1e-5)));
   float al2 = max(0., dot(normalize(d.xz + 1e-5), normalize(sunD.xz + 1e-5))), mu = max(0., dot(d, sunD));
   col += uW.w * vec3(1.5, .52, .20) * exp(-max(0., d.y) * 3.2) * (.12 + .88 * al2 * al2) * (.35 + .65 * cov) *
          (.3 + day);

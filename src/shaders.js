@@ -60,6 +60,9 @@ function shaders() {
   // high country: rock, pines, distant lamps
   const VS_O = glsl('shaders/land.vert.glsl');
   const FS_O = glsl('shaders/land.frag.glsl');
+  const VS_BI = glsl('shaders/bird.vert.glsl');
+  const FS_BI = glsl('shaders/bird.frag.glsl');
+  const FS_RK = glsl('shaders/rock.frag.glsl');
   const VS_N = glsl('shaders/pine.vert.glsl');
   const FS_N = glsl('shaders/pine.frag.glsl');
   const VS_I = glsl('shaders/town.vert.glsl');
@@ -109,6 +112,9 @@ function shaders() {
     FS_M,
     VS_O,
     FS_O,
+    FS_RK,
+    VS_BI,
+    FS_BI,
     VS_N,
     FS_N,
     VS_I,

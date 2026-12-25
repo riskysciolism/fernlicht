@@ -51,11 +51,14 @@ const land = (() => {
       }
       return s / n;
     };
-  const V = [],
-    IX = [];
+  const VS = [],
+    XS = [];
+  let nv = 0;
   // a grid of points becomes triangles with normals from its neighbours; wrap: the rows close on themselves
   const grid = (P, ao, m, k, wrap, out) => {
-    const first = V.length / 8,
+    const first = nv,
+      V = new Float32Array(m * k * 8),
+      X = new Uint32Array((k - 1) * (wrap ? m : m - 1) * 6),
       at = (i, j) => (j * m + (wrap ? (i + m) % m : Math.max(0, Math.min(m - 1, i)))) * 3;
     for (let j = 0; j < k; j++)
       for (let i = 0; i < m; i++) {
@@ -65,19 +68,28 @@ const land = (() => {
           d = at(i, Math.min(k - 1, j + 1)),
           u = [P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]],
           v = [P[d] - P[c], P[d + 1] - P[c + 1], P[d + 2] - P[c + 2]];
-        let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
-        const o = at(i, j),
-          l = Math.hypot(...n) || 1,
-          s = out(n, i, j) < 0 ? -1 : 1;
-        n = n.map(x => (x / l) * s);
-        V.push(P[o], P[o + 1], P[o + 2], ao[o / 3], ...(l > 1e-9 ? n : [0, 1, 0]), 0);
+        const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
+          o = at(i, j),
+          e = (o / 3) * 8,
+          l = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]),
+          s = (out(n, i, j) < 0 ? -1 : 1) / (l || 1);
+        V[e] = P[o];
+        V[e + 1] = P[o + 1];
+        V[e + 2] = P[o + 2];
+        V[e + 3] = ao[o / 3];
+        V[e + 4] = n[0] * s;
+        V[e + 5] = l > 1e-9 ? n[1] * s : 1;
+        V[e + 6] = n[2] * s;
       }
-    for (let j = 0; j < k - 1; j++)
+    for (let j = 0, x = 0; j < k - 1; j++)
       for (let i = 0; i < (wrap ? m : m - 1); i++) {
         const a = first + j * m + i,
           b = first + j * m + ((i + 1) % m);
-        IX.push(a, b, b + m, a, b + m, a + m);
+        for (const q of [a, b, b + m, a, b + m, a + m]) X[x++] = q;
       }
+    nv += m * k;
+    VS.push(V);
+    XS.push(X);
   };
   const lite = LITE ? 0.5 : 1,
     tops = [];
@@ -125,8 +137,8 @@ const land = (() => {
       return [x / l, z / l];
     });
     const R = q.rough,
-      kt = Math.round(26 * lite),
-      kw = Math.round(74 * lite),
+      kt = Math.round(Math.max(26, q.rows * 0.36) * lite),
+      kw = Math.round(q.rows * lite),
       K = kt + kw,
       P = new Float32Array(m * K * 3),
       ao = new Float32Array(m * K),
@@ -136,12 +148,18 @@ const land = (() => {
         return (
           q.top +
           (fbm(x / g, 3, z / g, 4) - 0.5) * 3.4 * R +
+          // long swells, so that no top is a table
+          (fbm(x / (62 * R), 8, z / (62 * R), 2) - 0.5) * 7 * R * Math.min(1, (1.02 - f) * 3) +
           q.rise[0] * Math.max(0, Math.hypot(x - E[0][0], z - E[0][1]) - q.rise[1]) * 0.6 -
           0.9 * R * Math.max(0, f - 0.9) ** 2 * 60
         );
       };
     for (let i = 0; i < m; i++) {
-      const jag = (fbm(E[i][0] / (7 * R), 1, E[i][1] / (7 * R), 4) - 0.5) * 6 * R,
+      // bays and noses in two sizes; in places the grass rolls over the edge before the wall begins
+      const jag =
+          (fbm(E[i][0] / (7 * R), 1, E[i][1] / (7 * R), 5) - 0.5) * 7 * R +
+          (ridge(E[i][0] / (26 * R), 4, E[i][1] / (26 * R), 3) - 0.6) * 9 * R,
+        roll = q.roll * Math.max(0, fbm(E[i][0] / (15 * R), 6, E[i][1] / (15 * R), 3) - 0.42) * 2.6,
         ex = E[i][0] + N[i][0] * jag,
         ez = E[i][1] + N[i][1] * jag;
       for (let j = 0; j < K; j++) {
@@ -164,7 +182,8 @@ const land = (() => {
             pz = ez,
             g = 1 / R,
             on = Math.min(1, t / (3 * R)),
-            pil = ridge((px * g) / 13, (y * g) / 46, (pz * g) / 13, 4),
+            // joints lean a little, as if the whole block had been tilted once
+            pil = ridge((px * g + y * 0.16 * g) / 13, (y * g) / 40, (pz * g) / 13, 5),
             big = fbm((px * g) / 34, (y * g) / 40, (pz * g) / 34, 3) - 0.5,
             wy = y / (5.2 * q.step) + 1.6 * fbm((px * g) / 30, 7, (pz * g) / 30, 2),
             led = wy - Math.floor(wy),
@@ -173,6 +192,7 @@ const land = (() => {
           let d =
             on * (R * (9 * big + 5.2 * (pil - 0.55) + 2.0 * rub) - 1.1 * q.step * stp * (0.5 + pil)) +
             t * q.wide +
+            roll * (1 - Math.exp(-t / (roll * 0.9 + 0.5))) +
             Math.max(0, t - q.deep * 0.42) * 0.42;
           P[o] = ex + N[i][0] * d;
           P[o + 1] = y + on * R * 1.4 * (rub + big);
@@ -201,29 +221,29 @@ const land = (() => {
   const hill = (x, z) => {
     const r = Math.hypot(x, z),
       [h, a, b] = crest(Math.atan2(x, z) / RAD),
-      w = 0.35 * (fbm(x / 300, 11, z / 300, 3) - 0.5),
+      w = 0.5 * (fbm(x / 640, 11, z / 640, 3) - 0.5),
       t = Math.max(0, Math.min(1.3, (r - a) / (b - a) + w)),
       s = t < 1 ? t * t * (3 - 2 * t) : 1 - (t - 1) * 0.4,
-      rg = ridge(x / 420, 5, z / 420, 6);
-    let y = L.floor + 46 * fbm(x / 130, 2, z / 130, 4) + (h - L.floor) * s * (0.62 + 0.62 * rg);
+      rg = ridge(x / 760, 5, z / 760, 7);
+    let y = L.floor + 130 * fbm(x / 260, 2, z / 260, 5) ** 1.5 + (h - L.floor) * s * (0.62 + 0.62 * rg);
     for (const [hx, hz, hh, hw] of L.hills) {
       const d = Math.hypot(x - hx, z - hz) / hw,
         k = Math.exp(-d * d * 1.2);
       y = mix(
         y,
-        hh + (rg - 0.5) * 26 * Math.min(1, d * 2),
+        hh + (rg - 0.5) * 44 * Math.min(1, d * 2),
         k * (d < 0.35 ? 1 : Math.min(1, 1.25 - d * 0.35)),
       );
     }
     return y;
   };
   {
-    const m = Math.round(560 * lite),
-      k = Math.round(150 * lite),
+    const m = Math.round(760 * lite),
+      k = Math.round(230 * lite),
       P = new Float32Array(m * k * 3),
       ao = new Float32Array(m * k);
     for (let j = 0; j < k; j++) {
-      const r = 60 * Math.exp((j / (k - 1)) * Math.log(3150 / 60));
+      const r = 60 * Math.exp((j / (k - 1)) * Math.log(6900 / 60));
       for (let i = 0; i < m; i++) {
         const a = (i / m) * 2 * Math.PI,
           x = Math.sin(a) * r,
@@ -233,7 +253,7 @@ const land = (() => {
         P[o] = x;
         P[o + 1] = y;
         P[o + 2] = z;
-        ao[o / 3] = 0.55 + 0.45 * Math.min(1, Math.max(0, (y - L.floor) / 120));
+        ao[o / 3] = 0.55 + 0.45 * Math.min(1, Math.max(0, (y - L.floor) / 220));
       }
     }
     grid(P, ao, m, k, true, n => n[1]);
@@ -254,14 +274,20 @@ const land = (() => {
     return y;
   };
   const vao = gl.createVertexArray(),
-    count = IX.length;
+    count = XS.reduce((s, x) => s + x.length, 0),
+    join = (T, l) => {
+      const o = new T(l.reduce((s, x) => s + x.length, 0));
+      let at = 0;
+      for (const x of l) (o.set(x, at), (at += x.length));
+      return o;
+    };
   gl.bindVertexArray(vao);
-  buf(new Float32Array(V));
+  buf(join(Float32Array, VS));
   for (const i of [0, 1]) {
     gl.enableVertexAttribArray(i);
     gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, i * 16);
   }
-  buf(new Uint32Array(IX), gl.ELEMENT_ARRAY_BUFFER);
+  buf(join(Uint32Array, XS), gl.ELEMENT_ARRAY_BUFFER);
   gl.bindVertexArray(null);
   // ----- pines: whorls of drooping boughs round a stem; needles are cut out by the shader
   const pine = (rows, arms, cut) => {
@@ -316,10 +342,10 @@ const land = (() => {
         z = f.at[1] + Math.sin(a) * r,
         y = surface(x, z),
         far2 = Math.hypot(x, z) > 300;
-      if (y < -70 || (far2 && fbm(x / 60, 4, z / 60, 2) < 0.4)) continue;
+      if (y < -130 || (far2 && fbm(x / 60, 4, z / 60, 2) < 0.4)) continue;
       // no tree stands on a wall, none in front of the tower
       if (Math.abs(surface(x + 1.5, z) - y) > 2.4 || Math.abs(surface(x, z + 1.5) - y) > 2.4) continue;
-      if (Math.hypot(x + 273, z - 435) < 13) continue;
+      if (Math.hypot(x + 491, z - 783) < 20) continue;
       (f.near ? near : far).push(x, y - 0.25, z, mix(f.h[0], f.h[1], rnd()), rnd() * 6.28, rnd());
     }
   const wood = [
@@ -388,6 +414,27 @@ const land = (() => {
     gl.vertexAttribPointer(i, s, gl.FLOAT, false, 28, o);
   }
   gl.bindVertexArray(null);
+  // the stone is drawn once
+  const S0 = LITE ? 512 : 1024,
+    rock = tex(gl.TEXTURE_2D, 19),
+    fb = gl.createFramebuffer();
+  gl.texStorage2D(gl.TEXTURE_2D, Math.log2(S0) + 1, gl.RGBA8, S0, S0);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  const an = gl.getExtension('EXT_texture_filter_anisotropic');
+  if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, LITE ? 2 : 8);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rock, 0);
+  gl.viewport(0, 0, S0, S0);
+  gl.disable(gl.DEPTH_TEST);
+  gl.disable(gl.BLEND);
+  gl.useProgram(PRK.p);
+  gl.bindVertexArray(nil);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.deleteFramebuffer(fb);
+  gl.activeTexture(gl.TEXTURE0 + 19);
+  gl.bindTexture(gl.TEXTURE_2D, rock);
+  gl.generateMipmap(gl.TEXTURE_2D);
   floorAt = surface;
   return { vao, count, wood, lights, nl: li.length / 7, surface, hill };
 })();
@@ -405,6 +452,7 @@ function drawLand(com, plain) {
     SCENE.land.lamps.flatMap(q => q.slice(3, 6)),
   );
   gl.uniform1f(PO.u.plain, plain ? 1 : 0);
+  gl.uniform1i(PO.u.RK, 19);
   gl.bindVertexArray(land.vao);
   gl.drawElements(gl.TRIANGLES, land.count, gl.UNSIGNED_INT, 0);
   gl.useProgram(PN.p);
@@ -431,4 +479,24 @@ function drawTown(com, px) {
   gl.uniform1f(PI2.u.k, (1 - ramp(0.12, 0.6, cur.flood)) * cur.lamp);
   gl.bindVertexArray(land.lights);
   gl.drawArrays(gl.POINTS, 0, land.nl);
+}
+// after the smoothing over time, which would swallow something so small and quick
+function drawBirds(com, M, depth) {
+  // they sleep at night and stay away in heavy weather
+  const n = ramp(0.12, 0.3, cur.flood) * (1 - ramp(0.25, 0.8, Math.max(env.rain, env.snow)));
+  if (!SCENE.land?.birds || n < 0.02) return;
+  bind(13, depth);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.disable(gl.DEPTH_TEST);
+  gl.useProgram(PBI.p);
+  com(PBI.u);
+  gl.uniformMatrix4fv(PBI.u.M, false, M);
+  gl.uniform1i(PBI.u.Z, 13);
+  gl.uniform4fv(PBI.u['flock[0]'], SCENE.land.birds.flat());
+  gl.uniform1f(PBI.u.awake, n);
+  gl.bindVertexArray(nil);
+  gl.drawArrays(gl.TRIANGLES, 0, 6 * 26);
+  gl.bindVertexArray(null);
+  gl.disable(gl.BLEND);
 }

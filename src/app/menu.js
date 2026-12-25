@@ -26,6 +26,11 @@ function dress() {
     l.textContent = q.line;
     if (q === SCENE) b.setAttribute('aria-current', 'true');
     b.append(i, n, l);
+    if (q.wip) {
+      const w = document.createElement('em');
+      w.textContent = q.wip;
+      b.append(w);
+    }
     b.onclick = () => swap(q.id);
     m.append(b);
   }

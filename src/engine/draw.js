@@ -294,6 +294,7 @@ function draw(sway) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, shown.f);
     gl.viewport(0, 0, tg.w, tg.h);
     if (wetness() > 0.02) drawPrecip(com, M, ty, hNew.t, now0.z);
+    drawBirds(com, M, now0.z);
     drawPanes(com, M, ty, hNew.t, now0.z);
   }
   let src = shown;

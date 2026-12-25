@@ -5,6 +5,7 @@
 //
 // The files under src/ are not ES modules. They are parts of one script and are joined in the order
 // below, so they share one scope: a new file has to be added to a list here.
+import { createHash } from 'node:crypto';
 import {
   cpSync,
   existsSync,
@@ -122,15 +123,28 @@ function swapOnce(text, from, to) {
 }
 
 function build() {
-  const js = script();
+  // every build gets its own mark behind the file names: browsers never mix old and new files
+  const mark = createHash('sha256');
+  for (const dir of ['src', 'scenes', 'assets'])
+    for (const name of readdirSync(join(ROOT, dir), { recursive: true }).sort())
+      if (extname(name)) mark.update(name).update(readFileSync(join(ROOT, dir, name)));
+  const stamp = `?v=${mark.digest('hex').slice(0, 10)}`;
+  const js = script().replace("const STAMP = '';", `const STAMP = '${stamp}';`);
   new Script(js, { filename: 'app.js' }); // syntax check
   const css = read('src/style.css');
   const html = read('src/index.html');
 
   rmSync(DIST, { recursive: true, force: true });
   mkdirSync(DIST, { recursive: true });
-  writeFileSync(join(DIST, 'index.html'), html);
-  writeFileSync(join(DIST, 'style.css'), css);
+  writeFileSync(
+    join(DIST, 'index.html'),
+    swapOnce(
+      swapOnce(html, 'href="style.css"', `href="style.css${stamp}"`),
+      'src="app.js"',
+      `src="app.js${stamp}"`,
+    ),
+  );
+  writeFileSync(join(DIST, 'style.css'), css.replace(/(url\((?:scenes|assets)\/[^)]+)\)/g, `$1${stamp})`));
   writeFileSync(join(DIST, 'app.js'), js);
   writeFileSync(join(DIST, '.nojekyll'), '');
   cpSync(join(ROOT, 'assets'), join(DIST, 'assets'), { recursive: true });

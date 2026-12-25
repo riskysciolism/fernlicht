@@ -1,5 +1,5 @@
   // ----- furniture and instruments
-  if (m >= 17 && m <= 26) {
+  if (m >= 17 && m <= 27) {
     vec3 al = vc.rgb, g = n;
     vec2 s = Lp.xy;
     float ed = Ln.x, ds = length(P - eye), px = max(length(dFdx(P)), length(dFdy(P))), nf = smoothstep(9., 2., ds),
@@ -13,15 +13,17 @@
     float n1 = texture(N, s * .83).r, n2 = texture(N, s * 3.1 + .3).g, n3 = texture(N, s * 11.).b;
     if (m == 17) {
       // painted steel, used for years: hazy grime, bright edges, fine scratches
-      al *= .70 + .62 * n1;
-      al = mix(al, al * .45, smoothstep(.52, .74, n2 * .6 + n1 * .4) * .7);
+      bool cool = al.b > al.r * 1.25;  // instruments and frames: cleaner, no rust
+      al *= .82 + .36 * n1;
+      al = mix(al, al * .55, smoothstep(.54, .76, n2 * .6 + n1 * .4) * (cool ? .45 : .7));
       float wear = smoothstep(.0045, .0, ed) * smoothstep(.40, .62, n2 * .5 + n3 * .5) * nf;
-      al = mix(al, vec3(.22, .23, .22), wear * .75);
-      al = mix(al, vec3(.11, .052, .024), smoothstep(.66, .78, n1 * .5 + n2 * .5) * .5);
+      al = mix(al, cool ? vec3(.15, .19, .20) : vec3(.22, .23, .22), wear * .75);
+      al = mix(al, vec3(.11, .052, .024), smoothstep(.66, .78, n1 * .5 + n2 * .5) * (cool ? .10 : .5));
       float scr = smoothstep(.70, .74, texture(N, vec2(s.x * 1.3 + s.y * .4, s.y * 17.)).r) * nf;
-      al += .03 * scr;
+      al += .018 * scr;
+      al += vec3(.010, .013, .014) * smoothstep(.45, .8, n3 * .5 + n1 * .5) * smoothstep(.55, 1., g.y);  // dust lies on top
       BUMP(s * 5.3, .02, .35 * nf)
-      sh = 34.; gloss = .55 + .5 * wear - .3 * n2; met = .55;
+      sh = 30.; gloss = .46 + .4 * wear - .26 * n2; met = .45;
     } else if (m == 18) {
       // walnut: long grain, pores, oil
       bool lay = abs(g.y) > .7;
@@ -89,9 +91,10 @@
     } else if (m == 22) {
       // moulded plastic, rubber, glaze
       al *= .82 + .32 * n1;
-      al += .018 * smoothstep(.004, .0, ed) * nf;
-      al += .010 * smoothstep(.55, .75, n2) * smoothstep(.5, 1., g.y);  // dust on top
-      sh = 40.; gloss = .48;
+      float lum = min(1., max(al.r, max(al.g, al.b)) * 22.);  // black stays black
+      al += .018 * lum * lum * smoothstep(.004, .0, ed) * nf;
+      al += .010 * lum * smoothstep(.55, .75, n2) * smoothstep(.5, 1., g.y);  // dust on top
+      sh = 26.; gloss = .30 * (.6 + .8 * n1);
     } else if (m == 23) {
       vec3 w = pow(abs(g), vec3(3));
       w /= w.x + w.y + w.z;
@@ -129,7 +132,23 @@
       float jt = smoothstep(.004 + px, .002, .5 * 1.55 - j.x) + smoothstep(.004 + px, .002, .5 * 1.85 - j.y);
       al *= 1. - .6 * min(1., jt);
       BUMP(P.xz * 1.1, .02, .035)
-      sh = 90.; gloss = .55;
+      sh = 90.; gloss = .55 * smoothstep(1.6, .8, P.z);
+    } else if (m == 27) {
+      // the desk top: dark laminate rubbed brown at the edge, crumbs, rings, thousands of fine scratches
+      vec2 q = P.xz;
+      float d1 = texture(N, q * .9).r, d2 = texture(N, q * 4.3 + .2).g, d3 = texture(N, q * 19.).b, sc = 0.;
+      for (int i = 0; i < 3; i++) {
+        float a0 = float(i) * 1.1 + .4;
+        vec2 e = mat2(cos(a0), sin(a0), -sin(a0), cos(a0)) * q;
+        sc += smoothstep(.70, .80, texture(N, vec2(e.x * 2.3, e.y * 61.) + float(i) * .37).r) * smoothstep(.50, .66, texture(N, q * 1.9 + float(i) * .31).g);
+      }
+      al *= .70 + .60 * d1;
+      al = mix(al, vec3(.080, .050, .032), smoothstep(.42, .68, d1 * .45 + d2 * .55) * .60);
+      al = mix(al, vec3(.13, .115, .095), smoothstep(.006, .0, ed) * smoothstep(.40, .60, d2) * .6 * nf);
+      al += vec3(.040, .042, .040) * min(sc, 1.) * nf * .30;
+      al = mix(al, vec3(.16, .15, .13), smoothstep(.735, .76, d3) * .5 * nf * step(.5, g.y));
+      BUMP(q * 3.7, .02, .05 * nf)
+      sh = 20.; gloss = (.66 - .30 * d2 - .12 * d3);
     } else {
       float we = sin(s.x * 2400.) * sin(s.y * 2400.);
       al *= (.80 + .34 * n1) * (1. + .16 * we * smoothstep(.0009, .0002, px));

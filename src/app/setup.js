@@ -1,3 +1,5 @@
+// filled in by build.mjs
+const STAMP = '';
 const $ = i => document.getElementById(i);
 let cv = $('c');
 {
@@ -57,7 +59,7 @@ const cur = { flow: 0.85, mist: 1, lamp: 1, flood: 1, red: 0 };
 async function get(path, type) {
   const own = $(path);
   if (!own) {
-    const r = await fetch(path);
+    const r = await fetch(path + STAMP);
     if (!r.ok) throw Error(path + ': ' + r.status);
     return r.blob();
   }

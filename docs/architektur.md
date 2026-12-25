@@ -97,7 +97,8 @@ Steht der Betrachter im Weg, hält das Fahrzeug und fährt nach einer halben Min
 ### Mountain Outpost: Innenraum, Gelände, Teleskop
 
 - **Licht:** Das Raster umfasst nur die Station (`volume.open`). Alles außerhalb liest eine Ecke unter freiem Himmel, siehe `mapToVolume` in `shaders.js`. Deshalb dauert das Backen nur Sekunden.
-- **Gelände** (`engine/land.js`, `land.*.glsl`): `land.mesas` sind Tafelberge mit Umriss und echter Wand, `crest` und `hills` formen die Berge ringsum, `pines` und `town` verteilen Bäume und Lichter.
+- **Gelände** (`engine/land.js`, `land.*.glsl`): `land.mesas` sind Tafelberge mit Umriss und echter Wand, `crest` und `hills` formen die Berge ringsum, `pines` und `town` verteilen Bäume und Lichter. `rock.frag.glsl` malt beim Start einmal den gebrochenen Stein (Neigung, Offenheit, Ton), `land.frag.glsl` legt ihn von drei Seiten auf die Wände. `birds` setzt Möwen als Maßstab in die Ferne.
+- **Weite:** Alles jenseits der eigenen Klippe und der Schüssel ist gegenüber der Vorlage unter gleichem Winkel, aber 1,8-mal so weit entfernt gebaut. `sky.rim` hellt den Himmel über dem Horizont auf, `clouds.banks` lässt die Wolken ungleich hoch steigen und legt die Täler in ihren Schatten
 - **Einrichtung:** Materialien 17 bis 26 (lackierter Stahl, Nussbaum, Leder, Teppich, Papier, Kunststoff, Fels, Blatt, Estrich, Stoff) stehen in `room.glsl`. Sie kommen nur in den Shader, wenn die Szene `room` setzt.
 - **Bildschirme** (`engine/displays.js`, `picture.*.glsl`): jede Anzeige ist eine kleine Zeichenfläche, die reihum neu gemalt und in einen gemeinsamen Atlas kopiert wird. `takeShot()` nimmt die Kamerabilder auf, alle zweieinhalb Sekunden eines, auf Handys nur beim Start.
 - **Scheiben** (`engine/panes.js`, `pane.*.glsl`): `paneStep()` rechnet aus Wind und Neigung, wie viel Regen jede Scheibe abbekommt. Tropfen sind Linsen vor dem fertigen Bild.

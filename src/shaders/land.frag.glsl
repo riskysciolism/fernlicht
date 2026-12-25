@@ -3,67 +3,72 @@ in float ao;
 uniform vec4 lp[2];  // lamps close to the rock
 uniform vec3 lq[2];
 uniform float plain;
+uniform sampler2D RK;  // broken stone, see rock.frag.glsl
 out vec4 o;
-// the noise seen from the three sides; k.x: wide, k.y: high
-vec3 tri(vec3 p, vec3 w, vec2 k) {
+vec3 w;
+// a picture seen from the three sides; k.x: across, k.y: up
+vec3 tri(vec3 p, vec2 k) {
   return texture(N, p.zy * k).rgb * w.x + texture(N, p.xz * k.x).rgb * w.y + texture(N, p.xy * k).rgb * w.z;
+}
+// stone from the three sides: adds to the slope, returns openness and tone
+vec2 stone(vec3 p, vec2 k, float s, inout vec3 rel) {
+  vec4 x = texture(RK, p.zy * k), y = texture(RK, p.xz * k.x), z = texture(RK, p.xy * k);
+  vec2 a = x.xy - .5, b = y.xy - .5, c = z.xy - .5;
+  rel += s * (vec3(0, a.y, a.x) * w.x + vec3(b.x, 0, b.y) * w.y + vec3(c, 0) * w.z);
+  return x.zw * w.x + y.zw * w.y + z.zw * w.z;
 }
 void main() {
   vec3 n = normalize(Nn), g = n;
-  float ds = length(P - eye), near = smoothstep(420., 60., ds) * (1. - plain), close = smoothstep(60., 8., ds);
-  vec3 w = pow(abs(n), vec3(3));
+  float ds = length(P - eye), near = smoothstep(260., 40., ds) * (1. - plain), mid = smoothstep(1500., 300., ds);
+  w = pow(abs(n), vec3(4));
   w /= w.x + w.y + w.z;
-  // cracks run down, beds run across
-  vec3 a = tri(P, w, vec2(.021, .0062)), b = tri(P + 7.3, w, vec2(.0085, .043)), c = tri(P, w, vec2(.13, .075));
-  vec3 rel = vec3(0);
-  {
-    // relief from the slope of the noise on each side
-    float e = .012;
-    vec2 k1 = vec2(.034, .012), k2 = vec2(.15, .09), k3 = vec2(.62, .47);
-    for (int i = 0; i < (LITE == 1 ? 1 : 3); i++) {
-      vec2 k = i == 0 ? k1 : i == 1 ? k2 : k3;
-      float s = i == 0 ? 1.5 : i == 1 ? 1.25 * near : .9 * close * (1. - plain);
-      if (s < .02) continue;
-      vec2 x = P.zy * k, y = P.xz * k.x, z = P.xy * k;
-      float x0 = texture(N, x).r, y0 = texture(N, y).r, z0 = texture(N, z).r;
-      rel += s * vec3((y0 - texture(N, y + vec2(e, 0)).r) * w.y + (z0 - texture(N, z + vec2(e, 0)).r) * w.z,
-                      (x0 - texture(N, x + vec2(0, e)).r) * w.x + (z0 - texture(N, z + vec2(0, e)).r) * w.z,
-                      (x0 - texture(N, x + vec2(e, 0)).r) * w.x + (y0 - texture(N, y + vec2(0, e)).r) * w.y);
-    }
-    n = normalize(n + rel * 2.6);
-  }
-  // deep joints: thin dark lines, upright ones long, level ones short; crumbled stone between them
-  vec3 j1 = tri(P + 31., w, vec2(.052, .0095)), j2 = tri(P + 57., w, vec2(.017, .11)), fi = tri(P + 3., w, vec2(.47, .36));
-  float crack = min(smoothstep(.0, .055, abs(j1.r - .5)), .35 + .65 * smoothstep(.0, .05, abs(j2.g - .5)));
-  crack = mix(1., crack, 1. - smoothstep(500., 1200., ds) * .7);
-  float cr = smoothstep(.34, .52, a.r * .6 + c.g * .4) * mix(.36, 1., crack) * mix(1., .55 + .9 * fi.r, near), bed = b.g * .6 + a.b * .4;
-  vec3 rock = mix(vec3(.022, .026, .028), vec3(.118, .120, .112), smoothstep(.32, .70, bed * .45 + c.r * .30 + fi.g * .25));
-  rock = mix(rock, vec3(.200, .115, .058), smoothstep(.60, .74, b.r * .55 + a.g * .45) * .62);   // iron in the stone
-  rock = mix(rock, vec3(.215, .215, .195), smoothstep(.62, .74, c.b * .5 + a.r * .5) * .45);     // lichen
-  rock *= mix(.22, 1.08, cr);
-  // grass where it can hold: flat ground and the ledges
-  float flat1 = g.y + (c.r - .5) * .34 + (a.g - .5) * .40, gr = smoothstep(.50, .74, flat1),
-        moss = smoothstep(.24, .56, flat1) * smoothstep(.40, .62, a.b);
-  vec3 gras = mix(vec3(.022, .036, .017), vec3(.066, .084, .034), smoothstep(.28, .74, c.g * .4 + a.r * .3 + fi.b * .3));
-  gras = mix(gras, vec3(.112, .100, .052), smoothstep(.55, .74, a.b * .5 + c.b * .5) * .6);
-  // stones and bare places in it
-  gras = mix(gras, rock * 1.1, smoothstep(.62, .70, fi.r * .5 + c.r * .5) * .8);
-  gras *= .70 + .60 * tri(P, w, vec2(1.7, 1.7)).g;
-  // dark woods on the far slopes
-  float woods = smoothstep(300., 600., ds) * smoothstep(-90., -30., P.y) * smoothstep(260., 150., P.y) * smoothstep(.38, .60, a.r * .5 + b.b * .5);
-  vec3 al = mix(mix(rock, gras * .8, moss * .75), gras, gr);
-  al = mix(al, vec3(.016, .030, .024), woods * .8 * smoothstep(.25, .6, g.y));
-  n = normalize(mix(n, g, gr * .35));
+  vec3 a = tri(P, vec2(.0093, .0031)), b = tri(P + 7.3, vec2(.0041, .023)), c = tri(P, vec2(.061, .037));
+  // large plates bend with the wall, small ones break it up
+  vec3 q = P + (a - .5) * vec3(11., 7., 11.), rel = vec3(0);
+  vec2 s1 = stone(q, vec2(.0120, .0047), mix(.45, 1., mid), rel), s2 = stone(q + 19., vec2(.049, .021), 1.0 * mid, rel), s3 = vec2(1, .5);
+  if (near > .01) s3 = stone(P, vec2(.23, .19), .9 * near, rel);
+  n = normalize(n - rel * 1.55);
+  // beds of stone: level bands that wander, some hard and light, some soft and dark
+  float y = P.y * .16 + a.r * 2.2 + c.g * .7, bd = abs(fract(y) - .5) * 2., bh = fract(sin(floor(y) * 91.7) * 437.5),
+        op1 = mix(1., s1.x, mix(.35, .85, mid)) * mix(1., s2.x, .75 * mid + .1) * mix(1., s3.x, .7 * near),
+        tone = mix(.5, s1.y, mix(.4, 1., mid)) * .45 + s2.y * .35 + s3.y * .10 + (bh - .5) * .12 + b.g * .16;
+  vec3 rock = mix(vec3(.012, .015, .017), vec3(.088, .091, .086), smoothstep(.26, .82, tone));
+  rock = mix(rock, vec3(.205, .108, .050), smoothstep(.50, .66, b.r * .62 + s2.y * .38) * smoothstep(.35, .6, a.b) * .72);  // iron
+  rock = mix(rock, vec3(.200, .200, .180), smoothstep(.60, .78, c.b * .5 + s2.y * .5) * .5);                              // lichen
+  rock *= mix(.12, 1.15, op1) * (.90 + .10 * smoothstep(.0, .22, bd));
+  // water has run down for ages: dark streaks under the edge
+  float run = tri(P + 40., vec2(.085, .0021)).r;
+  rock *= 1. - .45 * smoothstep(.56, .70, run) * smoothstep(.6, .1, g.y);
+  // grass where it can hold: flat ground, ledges, and over the edge in tongues
+  float flat1 = g.y + (c.r - .5) * .30 + (a.g - .5) * .36 - (1. - s2.x) * .22 * mid, gr = smoothstep(.58, .70, flat1),
+        moss = smoothstep(.34, .60, flat1 + (n.y - g.y) * .30) * smoothstep(.44, .62, a.b * .6 + c.b * .4);
+  // the same pictures once more, turned: no grid shows from above
+  vec2 r1 = mat2(.8, .6, -.6, .8) * P.xz;
+  float f1 = texture(N, P.xz * .0073).g * .5 + texture(N, r1 * .017).r * .5, f2 = texture(N, P.xz * .17 + .3).r * .5 + texture(N, r1 * .071).g * .5,
+        f3 = mix(.5, texture(N, r1 * .83).b, mid);
+  vec3 gras = mix(vec3(.024, .034, .018), vec3(.055, .068, .031), smoothstep(.20, .80, f1 * .40 + f2 * .34 + f3 * .26));
+  gras = mix(gras, vec3(.108, .094, .048), smoothstep(.50, .72, a.b * .55 + f2 * .45) * .62);   // dry grass
+  gras *= mix(1., .45 + 1.1 * f3, mid);
+  // heather and low bushes as dark specks, stones as light ones
+  vec4 sp = mix(vec4(.5, .5, 1, .5), texture(RK, r1 * .113), mid);
+  gras *= 1. - .45 * smoothstep(.62, .72, sp.w) * smoothstep(.42, .60, f1);
+  gras = mix(gras, vec3(.095, .098, .092) * sp.z, smoothstep(.30, .22, sp.w) * smoothstep(.55, .40, f1) * .8);
+  // dark woods on the far slopes, in patches
+  float woods = smoothstep(420., 900., ds) * smoothstep(-150., -60., P.y) * smoothstep(420., 250., P.y) *
+                smoothstep(.44, .56, texture(N, P.xz * .0031).r * .7 + texture(N, P.xz * .019).g * .3);
+  vec3 al = mix(mix(rock, gras * .75, moss * .55), gras, gr);
+  al = mix(al, vec3(.012, .023, .019) * (.6 + .8 * f2), woods * .85 * smoothstep(.25, .6, g.y));
+  n = normalize(mix(n, normalize(g + vec3(f2 - .5, 0, f3 - .5) * .5), gr * .75));
   // rain darkens it, snow lies where it is level
   float wet = clamp(uW.y * 1.4 + ${SCENE.damp.toFixed(2)}, 0., 1.);
   al *= 1. - .42 * wet;
-  float snow = uW.z * smoothstep(.42, .74, g.y + (c.r - .5) * .5 + (a.r - .5) * .4);
+  float snow = uW.z * smoothstep(.42, .70, g.y + (n.y - g.y) * .6 + (c.r - .5) * .4 + (a.r - .5) * .4);
   al = mix(al, vec3(.60, .66, .70), snow);
-  float op = ao * mix(1., .55 + .45 * cr, near);
+  float op = ao * mix(op1 * .75 + .25, 1., gr);
   vec3 sky = FL * OPENF * uLight.y;
   float up = .42 + .58 * n.y, sv = sunC.r > .001 ? sun(P + g * .3) : 0.;
   // a wall sees half of the sky and more of its bright rim towards the light
-  vec3 E = sky * op * max(.10, up * .72 + .16 * dot(n, normalize(vec3(sunD.x, .3, sunD.z)))) +
+  vec3 E = sky * op * max(.06, up * .74 + .34 * dot(n, normalize(vec3(sunD.x, .3, sunD.z)))) +
            sunC * sv * max(0., dot(n, sunD)) * mix(.35, 1., ao);
   for (int i = 0; i < 2; i++) {
     vec3 q = lp[i].xyz - P;
@@ -71,6 +76,6 @@ void main() {
     E += lq[i] * lp[i].w / (q2 + 3.) * max(0., dot(n, q) / sqrt(q2) * .8 + .2);
   }
   vec3 V = normalize(eye - P), h = normalize(V + normalize(vec3(sunD.x, .5, sunD.z)));
-  float sp = pow(max(0., dot(n, h)), 34.) * wet * (1. - snow);
-  o = vec4(al * E * .318 + sky * .016 * sp * op + al * .004, 0);
+  float sp2 = pow(max(0., dot(n, h)), 34.) * wet * (1. - snow) * (1. - .8 * gr);
+  o = vec4(al * E * .318 + sky * .016 * sp2 * op + al * .004, 0);
 }

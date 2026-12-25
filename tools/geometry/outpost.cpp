@@ -19,7 +19,7 @@ vector<V> ngon(int n, float r, float a0 = 0, float sx = 1, float sz = 1) {
 // the bunker on the needle: eight sides, deep openings, a shallow basin on the roof with its hub
 void bunker() {
   Part P;
-  V con(.235f, .245f, .235f), dkc(.13f, .14f, .14f);
+  V con(.150f, .158f, .152f), dkc(.085f, .092f, .092f);
   const float A = .3927f;
   auto o = [&](float r) { return ngon(8, r, A, 1.f, .86f); };
   frustum(P, V(0), o(11.6f), -1.5f, o(11.3f), .35f, CONC, dkc, .08f);
@@ -72,7 +72,7 @@ void bunker() {
     hull(P, {c + V(-s, -s, -s * .6f), c + V(s, -s, -s * .7f), c + V(-s, -s, s * .7f), c + V(s * .9f, -s, s * .6f), c + V(-s * .9f, s * .4f, -s * .5f), c + V(s, s * .3f, s * .6f), c + V(-s * .7f, s * .5f, s * .5f)}, CONC, dkc * V(.8f + .5f * r()), .03f);
   }
   PARTS.push_back(P);
-  INST.push_back({(int)PARTS.size() - 1, V(cosf(.25f), 0, -sinf(.25f)), V(0, 1, 0), V(sinf(.25f), 0, cosf(.25f)), V(49.5f, -27.6f, 87)});
+  INST.push_back({(int)PARTS.size() - 1, V(cosf(.25f), 0, -sinf(.25f)) * V(1.62f), V(0, 1.62f, 0), V(sinf(.25f), 0, cosf(.25f)) * V(1.62f), V(89.5f, -50.6f, 157)});
 }
 // lattice between two points: four posts with diagonals
 void truss(Part& P, V a, V b, V x, V z, float w0, float w1, int n, float r, int m, V col) {
@@ -302,7 +302,7 @@ void farTower() {
   }
   PARTS.push_back(P);
   V x(cosf(.5f), 0, -sinf(.5f)), z(sinf(.5f), 0, cosf(.5f));
-  INST.push_back({(int)PARTS.size() - 1, x * V(1.9f), V(0, 1.9f, 0), z * V(1.9f), V(-273, 13, 435)});
+  INST.push_back({(int)PARTS.size() - 1, x * V(3.0f), V(0, 3.0f, 0), z * V(3.0f), V(-491, 24, 783)});
 }
 // struts and hull of the cabin as seen from outside
 void cabinOutside() {
@@ -322,6 +322,7 @@ void cabinOutside() {
 void scene() {
   shell();
   deskRun();
+  clash();
   living();
   cabinOutside();
   // the light of the monitors on desk and frames; no emitter of their own, they go out with all others
@@ -329,10 +330,8 @@ void scene() {
   lamp(V(-.74f, 1.12f, 1.48f), V(.12f, .80f, .42f), .050f, 0);
   lamp(V(-.34f, 1.20f, 1.44f), V(.08f, .85f, .60f), .060f, 0);
   lamp(V(-.42f, 1.02f, 1.22f), V(1.f, .50f, .12f), .045f, 0);
-  lamp(V(1.42f, 1.72f, 1.18f), V(.45f, .75f, .95f), .035f, 0);
-  // one small lamp under the lid over the right end of the desk
-  bx3(V(1.50f, 2.10f, .90f), V(1.68f, 2.112f, .96f), GLOW, V(0), WARM * V(3.0f));
-  lamp(V(1.59f, 2.0f, .92f), WLT, .10f);
+  lamp(V(1.38f, 1.66f, 1.16f), V(.36f, .80f, .95f), .085f, 0);
+  lamp(V(1.36f, 1.10f, 1.30f), V(.36f, .80f, .95f), .040f, 0);
   PARTS.push_back(RM);
   INST.push_back({(int)PARTS.size() - 1, V(1, 0, 0), V(0, 1, 0), V(0, 0, 1), V(0)});
   bunker();

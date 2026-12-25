@@ -767,9 +767,9 @@ function boardStep() {
 // ----- cameras outside: every few seconds one of them takes a new small picture of the real scene
 const CAMS = [
   { at: [-66, 9, 20], to: [-117, 12, 56], f: 0.52 },
-  { at: [-190, 74, 330], to: [-273, 56, 435], f: 0.42 },
-  { at: [20, -8, 40], to: [49, -23, 87], f: 0.42 },
-  { at: [60, 40, -120], to: [420, -40, -300], f: 0.62 },
+  { at: [-355, 122, 610], to: [-491, 92, 783], f: 0.42 },
+  { at: [38, -14, 76], to: [89, -44, 157], f: 0.4 },
+  { at: [60, 40, -120], to: [560, -60, -400], f: 0.62 },
 ];
 function takeShot(com) {
   if (!board || !land) return;

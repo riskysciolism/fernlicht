@@ -9,6 +9,12 @@ uniform vec4 cl, cOff;  // floor, ceiling, 1/size, density; drift, threshold
 float puff(vec3 p, bool fine) {
   float h = (p.y - cl.x) / (cl.y - cl.x);
   if (h <= 0. || h >= 1.) return 0.;
+#if BANKS
+  // valleys fill unevenly: here a bank climbs up the wall, there one looks down into the dark
+  float big = textureLod(N, (p.xz - cOff.xz) * .00037, 0.).r * .62 + textureLod(N, (p.xz - cOff.xz * 1.3) * .0011 + .4, 0.).g * .38;
+  h /= mix(.42, 1.12, smoothstep(.34, .68, big));
+  if (h >= 1.) return 0.;
+#endif
   vec3 q = (p - cOff.xyz) * cl.z;
   float n = texture(CN, q * vec3(1, 1.9, 1)).r;
   float e = smoothstep(0., .30, h) * smoothstep(1., .50, h);
@@ -62,6 +68,9 @@ void main() {
     float e = exp(-s);
     vec3 u = uvw(p);
     vec3 f = fluence(p);
+#if BANKS
+    f *= mix(.16, 1., smoothstep(-260., 10., p.y));  // the valleys lie in their own shadow
+#endif
     vec3 fd = texture(L3, u).rgb * 2. - 1.;
     float ph = .6 + 1.1 * max(0., dot(fd, d));
     if (so) c += tr * (1. - e) * sunC * sun(p) * .085 * sph;
@@ -77,7 +86,7 @@ void main() {
     } else if (eye.y < cl.x || eye.y > cl.y)
       tb = 0.;
     if (tb > ta) {
-      const int M = LITE == 1 ? 10 : 18;
+      const int M = LITE == 1 ? 10 : BANKS == 1 ? 24 : 18;
       float tc = 1., sw = 0., st2 = 0.;
       vec3 cc = vec3(0);
       vec3 ld = normalize(sunD + vec3(0, .55, 0));
@@ -99,6 +108,9 @@ void main() {
 #endif
         vec3 f = fluence(p);
         vec3 x = f * ${(SCENE.sky.fog*1.12).toFixed(4)} * mix(.50, 1.10, li);
+#if BANKS
+        x *= mix(.12, 1.15, smoothstep(cl.x + .30 * (cl.y - cl.x), cl.y, p.y));  // little light gets down there
+#endif
         if (so) x += sunC * sun(p) * (.016 + .045 * min(sph, 1.6)) * li;
         cc += tc * e * x;
         st2 += tc * e * t;
