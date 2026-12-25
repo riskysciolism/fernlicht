@@ -83,13 +83,15 @@ Die Seite hat keinen eigenen Server. Diese Anfragen gehen direkt vom Browser der
 | Dienst | Wofür | Was übertragen wird |
 | --- | --- | --- |
 | [Open-Meteo](https://open-meteo.com/) | Wetter, Wind, Ortssuche | Koordinaten auf zwei Nachkommastellen, Suchbegriff |
-| [airplanes.live](https://airplanes.live/), ersatzweise [adsb.lol](https://adsb.lol/), adsb.one und [adsb.fi](https://adsb.fi/) | Flugzeuge in der Nähe | Koordinaten |
+| [AvioADSB](https://avioadsb.org) | Flugzeuge in der Nähe, höchstens alle sechs Minuten und 95-mal am Tag | Koordinaten auf zwei Nachkommastellen |
 | [adsbdb](https://www.adsbdb.com/) | Strecke eines Fluges | Flugnummer |
 | Google Fonts | Schrift Barlow Semi Condensed | nur der Abruf selbst |
 
 Bei jeder Anfrage sieht der Dienst wie üblich auch die IP-Adresse. Der Browser fragt vor der Standortfreigabe. Wer ablehnt, bekommt einen Ort nach seiner Zeitzone. Einstellungen bleiben im `localStorage` des Browsers.
 
-Open-Meteo, airplanes.live und adsb.fi sind kostenlos nur für nicht kommerzielle Nutzung gedacht. Der Hinweis auf die Quellen in der Steuerung muss stehen bleiben, die Wetterdaten stehen unter CC BY 4.0.
+Open-Meteo und AvioADSB sind kostenlos nur für nicht kommerzielle Nutzung gedacht. Der Hinweis auf die Quellen in der Steuerung muss stehen bleiben, die Wetterdaten stehen unter CC BY 4.0, die Flugdaten unter CC BY-NC 4.0.
+
+airplanes.live, adsb.lol, adsb.fi, adsb.one und OpenSky lassen sich aus einer Webseite nicht abrufen (Stand Dezember 2026). Sie bräuchten einen eigenen kleinen Server dazwischen.
 
 ## Lizenz
 

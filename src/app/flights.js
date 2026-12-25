@@ -152,20 +152,47 @@ function kindOf(a) {
     (c[0] === 'B' ? 'light' : t ? 'light' : 'narrow')
   );
 }
-const air = { list: new Map(), routes: new Map(), src: 0, fails: 0, mode: 'live', track: null, look: null };
-const SRC = [
-  (a, o, r) => `https://api.airplanes.live/v2/point/${a}/${o}/${r}`,
-  (a, o, r) => `https://api.adsb.lol/v2/point/${a}/${o}/${r}`,
-  (a, o, r) => `https://api.adsb.one/v2/point/${a}/${o}/${r}`,
-  (a, o, r) => `https://opendata.adsb.fi/api/v2/lat/${a}/lon/${o}/dist/${r}`,
-];
+const air = {
+  list: new Map(),
+  routes: new Map(),
+  fed: 0, // time of the report the list was filled from
+  wait: 0, // no request before this moment
+  fails: 0,
+  mode: 'live',
+  track: null,
+  look: null,
+};
+// The one free service that lets web pages read its data. It allows 100 requests a day and network, so one is made every
+// six minutes with a wide radius; in between every flight simply keeps its course. The last answer is kept in the browser,
+// so that a reload costs nothing.
+const FEED = {
+  url: (a, o) => `https://avioadsb.org/v1/point/${a}/${o}/100`,
+  every: 36e4,
+  perDay: 95,
+  key: 'kaskade-fluege',
+  get() {
+    try {
+      return JSON.parse(localStorage.getItem(FEED.key)) || FEED.mem || {};
+    } catch {
+      return FEED.mem || {};
+    }
+  },
+  set(o) {
+    FEED.mem = o;
+    try {
+      localStorage.setItem(FEED.key, JSON.stringify(o));
+    } catch {}
+  },
+};
+// how long a flight may go on without news, in seconds: one that is coming in to land will not do so for minutes
+const lasts = a => (a.alt < 7000 && (a.vs ?? 0) < -200 ? 100 : 600);
 const fnote = t => ($('fnote').textContent = t),
   RAD = Math.PI / 180;
 // Where a flight stands in the sky of the place, right now or some seconds back: km east and north, distance, bearing, elevation.
 // Dead reckoning carries it on between reports; a correction from a new report is blended in, never jumped to.
 function spot(a, back = 0) {
   const now = Date.now() - back * 1e3,
-    h = (a.local ? (now - a.t) / 1e3 : Math.min(120, (now - a.t) / 1e3)) * a.gs * 0.000514444;
+    h = (a.local ? (now - a.t) / 1e3 : Math.min(lasts(a), (now - a.t) / 1e3)) * a.gs * 0.000514444;
   let x, y;
   if (a.local) {
     x = a.local[0];
@@ -178,7 +205,7 @@ function spot(a, back = 0) {
   x += Math.sin(a.trk * RAD) * h;
   y += Math.cos(a.trk * RAD) * h;
   if (a.err) {
-    const k = Math.exp(-(Date.now() - a.err[2]) / 3500);
+    const k = Math.exp(-(Date.now() - a.err[2]) / a.err[3]);
     x += a.err[0] * k;
     y += a.err[1] * k;
   }
@@ -194,58 +221,130 @@ function spot(a, back = 0) {
     el: Math.atan2(z - (km * km) / 12742, Math.max(0.05, km)) / RAD,
   };
 }
+// fills the list from a report made at the moment `at`
+function takeFlights(list, at) {
+  const now = Date.now(),
+    seen = new Set();
+  air.fed = at;
+  for (const p of list) {
+    const alt = p.alt_baro === 'ground' ? 0 : +(p.alt_baro ?? p.alt_geom) || 0;
+    if (p.lat == null || alt < 400 || !p.hex) continue;
+    const old = air.list.get(p.hex),
+      was = old && spot(old),
+      a = {
+        hex: p.hex,
+        flight: (p.flight || '').trim(),
+        reg: p.r || '',
+        type: p.t || '',
+        desc: p.desc || '',
+        cat: p.category || '',
+        mil: !!((p.dbFlags || 0) & 1),
+        lat: p.lat,
+        lon: p.lon,
+        alt,
+        gs: +p.gs || 0,
+        vs: p.baro_rate ?? p.geom_rate ?? null,
+        mach: +p.mach || 0,
+        oat: p.oat ?? null,
+        ws: p.ws ?? null,
+        trk: +(p.track ?? p.true_heading) || 0,
+        t: at - (p.seen_pos || 0) * 1e3,
+      };
+    seen.add(p.hex);
+    if (was) {
+      const n = spot(a),
+        dx = was.x - n.x,
+        dy = was.y - n.y,
+        off = Math.hypot(dx, dy);
+      // the further it has strayed from its guessed course, the more slowly it is led back
+      if (off < 25) a.err = [dx, dy, now, Math.max(3500, off * 6000)];
+    }
+    air.list.set(p.hex, a);
+  }
+  for (const [h, a] of air.list) if (!a.local && !seen.has(h)) air.list.delete(h);
+}
 let polling = false;
 async function poll() {
   if (polling || air.mode !== 'live' || !place || document.hidden) return;
-  polling = true;
-  let ok = false;
-  for (let k = 0; k < SRC.length && !ok; k++) {
-    const i = (air.src + k) % SRC.length;
-    try {
-      const j = await ask(SRC[i](place.lat.toFixed(2), place.lon.toFixed(2), 40)),
-        now = Date.now();
-      ok = true;
-      air.src = i;
-      air.fails = 0;
-      const seen = new Set();
-      for (const p of j.ac || j.aircraft || []) {
-        const alt = p.alt_baro === 'ground' ? 0 : +(p.alt_baro ?? p.alt_geom) || 0;
-        if (p.lat == null || alt < 400 || !p.hex) continue;
-        seen.add(p.hex);
-        const old = air.list.get(p.hex),
-          was = old && spot(old),
-          a = {
-            hex: p.hex,
-            flight: (p.flight || '').trim(),
-            reg: p.r || '',
-            type: p.t || '',
-            desc: p.desc || '',
-            cat: p.category || '',
-            mil: !!((p.dbFlags || 0) & 1),
-            lat: p.lat,
-            lon: p.lon,
-            alt,
-            gs: +p.gs || 0,
-            vs: p.baro_rate ?? p.geom_rate ?? null,
-            mach: +p.mach || 0,
-            oat: p.oat ?? null,
-            ws: p.ws ?? null,
-            trk: +(p.track ?? p.true_heading) || 0,
-            t: now - (p.seen_pos || 0) * 1e3,
-          };
-        if (was) {
-          const n = spot(a),
-            dx = was.x - n.x,
-            dy = was.y - n.y;
-          if (Math.hypot(dx, dy) < 4) a.err = [dx, dy, now];
-        }
-        air.list.set(p.hex, a);
-      }
-      for (const [h, a] of air.list) if (!a.local && !seen.has(h) && now - a.t > 60000) air.list.delete(h);
-    } catch {}
+  const now = Date.now(),
+    lat = place.lat.toFixed(2),
+    lon = place.lon.toFixed(2),
+    at = lat + ',' + lon,
+    day = new Date(now).toISOString().slice(0, 10),
+    c = FEED.get(),
+    used = c.day === day ? c.n : 0;
+  for (const [h, a] of air.list) if (!a.local && now - a.t > lasts(a) * 1e3) air.list.delete(h);
+  if (c.pos === at && now - c.at < FEED.every) {
+    if (air.fed !== c.at) takeFlights(c.ac, c.at);
+    return listFlights();
   }
-  if (!ok) {
-    air.fails++;
+  // at most one request in ten seconds, also when the place changes
+  if (now < air.wait || now - (c.at || 0) < 11e3) return;
+  if (used >= FEED.perDay) {
+    air.fails = 1;
+    air.list.forEach((a, h) => a.local || air.list.delete(h));
+    listFlights();
+    return fnote('Die Flugdaten sind für heute aufgebraucht. Du kannst Schiffe von Hand starten.');
+  }
+  polling = true;
+  try {
+    const j = await ask(FEED.url(lat, lon)),
+      ac = (j.ac || j.aircraft || [])
+        .filter(p => p.lat != null && p.alt_baro !== 'ground')
+        .slice(0, 160)
+        .map(
+          ({
+            hex,
+            flight,
+            r,
+            t,
+            desc,
+            category,
+            dbFlags,
+            lat,
+            lon,
+            alt_baro,
+            alt_geom,
+            gs,
+            baro_rate,
+            geom_rate,
+            mach,
+            oat,
+            ws,
+            track,
+            true_heading,
+            seen_pos,
+          }) => ({
+            hex,
+            flight,
+            r,
+            t,
+            desc,
+            category,
+            dbFlags,
+            lat,
+            lon,
+            alt_baro,
+            alt_geom,
+            gs,
+            baro_rate,
+            geom_rate,
+            mach,
+            oat,
+            ws,
+            track,
+            true_heading,
+            seen_pos,
+          }),
+        );
+    air.fails = 0;
+    const got = Date.now();
+    FEED.set({ day, n: used + 1, pos: at, at: got, ac });
+    // the place may have changed meanwhile
+    if (place && at === place.lat.toFixed(2) + ',' + place.lon.toFixed(2)) takeFlights(ac, got);
+  } catch {
+    // ask again later, and less often each time
+    air.wait = Date.now() + Math.min(36e5, 3e5 * 2 ** air.fails++);
     fnote('Flugdaten gerade nicht erreichbar. Du kannst Schiffe von Hand starten.');
   }
   polling = false;
@@ -290,6 +389,7 @@ const near = () =>
   [...air.list.values()]
     .filter(a => a.local || place)
     .map(a => ({ a, s: spot(a) }))
+    .filter(q => q.a.local || q.s.km < 75)
     .sort((p, q) => p.s.far - q.s.far);
 const ROSE = ['Norden', 'Nordosten', 'Osten', 'Südosten', 'Süden', 'Südwesten', 'Westen', 'Nordwesten'],
   where = s =>

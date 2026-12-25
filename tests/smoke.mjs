@@ -80,7 +80,7 @@ async function open(url, device = { viewport: { width: 1100, height: 620 } }) {
         ? PLACE
         : hostname.endsWith('open-meteo.com')
           ? WEATHER
-          : hostname === 'api.airplanes.live'
+          : hostname === 'avioadsb.org'
             ? FLIGHTS
             : null;
       if (!answer) return route.abort();
@@ -203,6 +203,53 @@ try {
     await press('#resetYes');
     expect('reset', JSON.stringify(await state()) === JSON.stringify(before));
     await menu.context().close();
+
+    // flights: one request, none after a reload, and a failure is not repeated at once
+    const sky = await browser.newContext({ timezoneId: 'Europe/Berlin' });
+    const flights = await sky.newPage();
+    let asked = 0,
+      up = true;
+    flights.on('pageerror', error => errors.push(`flights: ${error.message}`));
+    await sky.route(
+      address => !['localhost', ''].includes(address.hostname),
+      route => {
+        const { hostname } = new URL(route.request().url());
+        const answer = hostname.startsWith('geocoding')
+          ? PLACE
+          : hostname.endsWith('open-meteo.com')
+            ? WEATHER
+            : hostname === 'avioadsb.org' && ++asked && up
+              ? FLIGHTS
+              : null;
+        return answer
+          ? route.fulfill({
+              headers: { 'access-control-allow-origin': '*' },
+              contentType: 'application/json',
+              body: JSON.stringify(answer),
+            })
+          : route.abort();
+      },
+    );
+    const count = () => flights.evaluate(() => [...window.T.air.list.values()].filter(a => !a.local).length);
+    await flights.goto(`${SITE}#test&szene=schacht`);
+    await flights.waitForSelector('canvas.go', { timeout: 120_000 });
+    await flights.waitForFunction(() => window.T.air.list.size > 1, null, { timeout: 30_000 });
+    expect('flights asked once', asked === 1 && (await count()) === 2);
+    await flights.reload();
+    await flights.waitForSelector('canvas.go', { timeout: 120_000 });
+    await flights.waitForFunction(() => window.T.air.list.size > 1, null, { timeout: 30_000 });
+    expect('flights from the store', asked === 1);
+    up = false;
+    await flights.evaluate(async () => {
+      const kept = JSON.parse(localStorage.getItem('kaskade-fluege'));
+      localStorage.setItem('kaskade-fluege', JSON.stringify({ ...kept, at: kept.at - 4e5 }));
+      for (let i = 0; i < 4; i++) {
+        document.getElementById('air').onchange();
+        await new Promise(done => setTimeout(done, 400));
+      }
+    });
+    expect(`failed request not repeated (${asked})`, asked === 2);
+    await sky.close();
 
     // the errand vehicle leaves tracks that survive a reload and can be wiped
     const ride = await open(`${SITE}#test&szene=kueste`);
